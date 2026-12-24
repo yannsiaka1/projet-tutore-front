@@ -40,29 +40,32 @@ const FaireAppel = () => {
       return;
     }
 
-    // Fetch user ID
-    axios
-      .get(`${API_URL}/api/infos`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      .then((response) => {
-        setUserId(response.data.id);
-      })
-      .catch((error) => {
-        console.error('Erreur lors de la récupération de l’utilisateur', error);
-        toast.error(
-          <div className="flex items-center gap-2">
-            <FaExclamationTriangle className="w-5 h-5" />
-            Erreur lors de la récupération de l’utilisateur
-          </div>,
-          {
-            position: 'top-right',
-            autoClose: 5000,
-            toastId: 'user-error',
-            className: 'toast-error',
-          }
-        );
-      });
+    // Les cours se filtrent par enseignant : l'effet repasse une fois l'utilisateur connu.
+    if (!userId) {
+      axios
+        .get(`${API_URL}/api/infos`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        .then((response) => {
+          setUserId(response.data.id);
+        })
+        .catch((error) => {
+          console.error('Erreur lors de la récupération de l’utilisateur', error);
+          toast.error(
+            <div className="flex items-center gap-2">
+              <FaExclamationTriangle className="w-5 h-5" />
+              Erreur lors de la récupération de l’utilisateur
+            </div>,
+            {
+              position: 'top-right',
+              autoClose: 5000,
+              toastId: 'user-error',
+              className: 'toast-error',
+            }
+          );
+        });
+      return;
+    }
 
     // Fetch tous les cours
     axios

@@ -236,7 +236,7 @@ const Topbar = () => {
           >
             <FaBars className="w-6 h-6" />
           </button>
-          <div className="text-xl font-semibold text-[#093A5D] ml-9">
+          <div className="text-base sm:text-xl font-semibold text-[#093A5D] md:ml-9">
             {error ? 'Erreur' : user ? user.role : 'Chargement...'}
           </div>
         </div>

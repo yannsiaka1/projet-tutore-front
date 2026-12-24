@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { API_URL } from '../config';
+import { telecharger } from '../services/fichiers';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'react-toastify';
@@ -70,19 +71,7 @@ const CoursEtudiant = () => {
 
   const handleDownload = async (id, nom, extension) => {
     try {
-      console.log('Tentative de téléchargement:', { id, nom, extension });
-      const response = await axios.get(`${API_URL}/api/documents/download/${id}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-        responseType: 'blob',
-      });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `${nom}.${extension || 'file'}`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
+      await telecharger('document', id, nom, extension);
       toast.success('Document téléchargé avec succès', {
         position: 'top-right',
         autoClose: 3000,

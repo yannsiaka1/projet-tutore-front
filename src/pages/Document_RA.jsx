@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { API_URL } from '../config';
+import { telecharger } from '../services/fichiers';
 import { messageErreur } from '../services/erreurs';
 import { notifier } from '../services/notifications';
 import { FaPlus, FaEye, FaCheck, FaTimes, FaSearch, FaFileAlt, FaArrowLeft, FaArrowRight } from 'react-icons/fa';
@@ -64,7 +65,7 @@ const Document_RA = () => {
           },
           annee_academique: doc.annee_academique,
           matiere: doc.matiere,
-          salle_ids: doc.salle_ids ?? [],
+          salle_de_classe: doc.salle_de_classe,
           raison: doc.raison,
           approved: doc.approved,
           source: 'document',
@@ -86,7 +87,6 @@ const Document_RA = () => {
           },
           annee_academique: rapport.annee_academique,
           matiere: rapport.matiere,
-          salle_ids: [],
           raison: null,
           statut: rapport.statut,
           commentaire: rapport.commentaire,
@@ -222,6 +222,18 @@ const Document_RA = () => {
     } catch (err) {
       const errorMsg = err.response?.data?.message || `Erreur lors de la ${statut === 'valide' ? 'validation' : 'rejet'} du rapport`;
       toast.error(errorMsg, {
+        position: 'top-right',
+        autoClose: 3000,
+        style: { backgroundColor: '#E74C3C', color: '#FFFFFF', fontSize: '0.875rem' },
+      });
+    }
+  };
+
+  const handleDownload = async (doc) => {
+    try {
+      await telecharger(doc.source, doc.id, doc.nom, doc.extension);
+    } catch (err) {
+      toast.error(messageErreur(err, 'Erreur lors du téléchargement'), {
         position: 'top-right',
         autoClose: 3000,
         style: { backgroundColor: '#E74C3C', color: '#FFFFFF', fontSize: '0.875rem' },
@@ -762,7 +774,7 @@ const Document_RA = () => {
                           </p>
                           <p><strong>Année :</strong> {modal.data?.annee_academique?.annee || 'N/A'}</p>
                           <p><strong>Matière :</strong> {modal.data?.matiere?.nom || 'N/A'}</p>
-                          <p><strong>Salles :</strong> {modal.data?.salle_ids?.length ? modal.data.salle_ids.map((id) => salles.find((salle) => salle.id === parseInt(id))?.nom ?? id).join(', ') : 'N/A'}</p>
+                          <p><strong>Salles :</strong> {modal.data?.salle_de_classe?.map((salle) => salle.nom).join(', ') || 'N/A'}</p>
                           <p><strong>Raison :</strong> {modal.data?.raison || 'N/A'}</p>
                           <p>
                             <strong>Statut :</strong>{' '}
@@ -783,12 +795,14 @@ const Document_RA = () => {
                           {modal.data?.source === 'rapport' && modal.data?.commentaire && (
                             <p><strong>Commentaire :</strong> {modal.data.commentaire}</p>
                           )}
-                          <p>
-                            <strong>Lien :</strong>{' '}
-                            <a href={`${API_URL}/storage/${modal.data?.url}`} target="_blank" rel="noopener noreferrer" className="text-[#F49100] hover:underline">
-                              Visualiser le Document
-                            </a>
-                          </p>
+                          {modal.data?.url && (
+                            <p>
+                              <strong>Lien :</strong>{' '}
+                              <button type="button" onClick={() => handleDownload(modal.data)} className="text-[#F49100] hover:underline">
+                                Télécharger le Document
+                              </button>
+                            </p>
+                          )}
                         </div>
                         <button
                           onClick={closeModal}

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { API_URL } from '../config';
+import { telecharger } from '../services/fichiers';
 import { messageErreur } from '../services/erreurs';
 import { FaUpload, FaFileAlt, FaSpinner, FaCheckCircle, FaExclamationTriangle } from 'react-icons/fa';
 import axios from 'axios';
@@ -145,6 +146,15 @@ const TeleverserCours = () => {
   const handleSalleChange = (e) => {
     const selected = Array.from(e.target.selectedOptions, (option) => option.value);
     setFormData({ ...formData, salle_ids: selected });
+  };
+
+  const handleDownload = async (doc) => {
+    try {
+      await telecharger('document', doc.id, doc.nom, doc.extension);
+    } catch (error) {
+      console.error('Erreur lors du téléchargement', error);
+      toast.error(messageErreur(error, 'Erreur lors du téléchargement'), { toastId: 'download-error', className: 'toast-error' });
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -533,15 +543,14 @@ const TeleverserCours = () => {
                         Matière: {doc.matiere ? `${doc.matiere.nom} (${doc.matiere.code})` : 'N/A'}
                       </p>
                       <div className="mt-2 flex gap-2">
-                        <a
-                          href={`${API_URL}/storage/${doc.url}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                        <button
+                          type="button"
+                          onClick={() => handleDownload(doc)}
                           className="btn-secondary"
-                          aria-label={`Voir le document ${doc.nom}`}
+                          aria-label={`Télécharger le document ${doc.nom}`}
                         >
-                          Voir
-                        </a>
+                          Télécharger
+                        </button>
                       </div>
                     </div>
                   ))}

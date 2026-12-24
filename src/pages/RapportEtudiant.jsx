@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { API_URL } from '../config';
+import { telecharger } from '../services/fichiers';
 import { messageErreur } from '../services/erreurs';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -247,10 +248,13 @@ const RapportEtudiant = () => {
     }
   };
 
-  const handleDownload = (filePath) => {
-    if (!filePath) return;
-    const url = `${API_URL}/storage/${filePath}`;
-    window.open(url, '_blank');
+  const handleDownload = async (rapport) => {
+    try {
+      await telecharger('rapport', rapport.id, rapport.titre, getFileExtension(rapport.file));
+    } catch (error) {
+      console.error('Erreur lors du téléchargement', error);
+      toast.error(messageErreur(error, 'Erreur lors du téléchargement'), { toastId: 'download-error', className: 'toast-error' });
+    }
   };
 
   const getFileExtension = (filePath) => {
@@ -538,7 +542,7 @@ const RapportEtudiant = () => {
                         <>
                           {getFileBadge(rapport.file)}
                           <button
-                            onClick={() => handleDownload(rapport.file)}
+                            onClick={() => handleDownload(rapport)}
                             className="text-[var(--primary)] hover:text-[var(--accent)] transition-colors"
                             aria-label="Télécharger le fichier"
                           >

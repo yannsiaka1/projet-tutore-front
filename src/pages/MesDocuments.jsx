@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { API_URL } from '../config';
+import { telecharger } from '../services/fichiers';
 import { messageErreur } from '../services/erreurs';
 import axios from 'axios';
 import { toast } from 'react-toastify';
@@ -73,19 +74,7 @@ const MesDocuments = () => {
     }
 
     try {
-      const response = await axios.get(`${API_URL}/api/documents/download/${documentId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-        responseType: 'blob',
-      });
-
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `${documentName}.${extension}`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
+      await telecharger('document', documentId, documentName, extension);
 
       toast.success(
         <div className="flex items-center gap-2">

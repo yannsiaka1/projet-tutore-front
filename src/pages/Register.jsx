@@ -1,434 +1,219 @@
-// import React, { useState, useEffect } from 'react';
-// import axios from 'axios';
-// import {
-//   FaUser,
-//   FaEnvelope,
-//   FaLock,
-//   FaGraduationCap,
-//   FaIdCard,
-//   FaBuilding,
-//   FaUserTie,
-//   FaCalendarAlt,
-// } from 'react-icons/fa';
-
-// const RegisterForm = () => {
-//   const [roles, setRoles] = useState([]);
-//   // const [filieres, setFilieres] = useState([]);
-//   // const [anneesAcademiques, setAnneesAcademiques] = useState([]);
-
-//   const [formData, setFormData] = useState({
-//     nom: '',
-//     prenom: '',
-//     telephone: '',
-//     date_naissance: '',
-//     email: '',
-//     password: '',
-//     password_confirmation: '',
-//     role_id: '',
-//   });
-
-//   const [extraFields, setExtraFields] = useState([]);
-//   const [extraData, setExtraData] = useState({});
-
-//   // Récupération initiale
-//   useEffect(() => {
-//     axios.get('http://localhost:8000/api/roles').then((res) => setRoles(res.data));
-//     // axios.get('http://localhost:8000/api/filieres').then((res) => setFilieres(res.data));
-//     // axios.get('http://localhost:8000/api/annees-academiques').then((res) => setAnneesAcademiques(res.data));
-//   }, []);
-
-//   const handleInputChange = (e) => {
-//     const { name, value } = e.target;
-//     setFormData((prev) => ({
-//       ...prev,
-//       [name]: value,
-//     }));
-//   };
-
-//   const handleExtraChange = (e) => {
-//     const { name, value } = e.target;
-//     setExtraData((prev) => ({
-//       ...prev,
-//       [name]: value,
-//     }));
-//   };
-
-//   const handleRoleChange = (e) => {
-//     const roleName = e.target.value;
-//     const selectedRole = roles.find((r) => r.nom === roleName);
-
-//     if (selectedRole) {
-//       setFormData((prev) => ({
-//         ...prev,
-//         role_id: selectedRole.id,
-//       }));
-
-//       setExtraData({});
-//       switch (roleName.toLowerCase()) {
-//         case 'etudiant':
-//           setExtraFields([
-//             { name: 'matricule', placeholder: 'Matricule', icon: <FaIdCard /> },
-//             // { name: 'filiere_id', placeholder: 'Filière', type: 'select', options: filieres },
-//             { name: 'annee_entree', placeholder: "Année d'entrée", icon: <FaCalendarAlt /> },
-//             // { name: 'annee_academique_id', placeholder: 'Année académique', type: 'select', options: anneesAcademiques },
-//             { name: 'statut_diplomation', placeholder: 'Statut (optionnel)', icon: <FaGraduationCap /> },
-//           ]);
-//           break;
-//         case 'enseignant':
-//           setExtraFields([
-//             { name: 'grade', placeholder: 'Grade', icon: <FaUserTie /> },
-//             { name: 'specialite', placeholder: 'Spécialité', icon: <FaGraduationCap /> },
-//           ]);
-//           break;
-//         case 'responsable academique':
-//           setExtraFields([
-//             { name: 'grade', placeholder: 'Grade', icon: <FaUserTie /> },
-//             { name: 'specialite', placeholder: 'Spécialité', icon: <FaGraduationCap /> },
-//             { name: 'departement', placeholder: 'Département', icon: <FaBuilding /> },
-//           ]);
-//           break;
-//         default:
-//           setExtraFields([]);
-//       }
-//     }
-//   };
-
-//   const handleSubmit = async (e) => {
-//     e.preventDefault();
-//     try {
-//       const payload = { ...formData, ...extraData };
-//       const res = await axios.post('http://localhost:8000/api/auth/register', payload);
-//       alert('Inscription réussie !');
-//       console.log(res.data);
-//     } catch (err) {
-//       console.error('Erreur d’inscription :', err.response?.data || err.message);
-//       alert('Erreur lors de l’inscription.');
-//     }
-//   };
-
-//   const renderInput = (icon, placeholder, name, type = 'text', value = '', onChange) => (
-//     <div className="flex items-center border-b border-white py-2 text-white">
-//       <span className="mr-2 text-lg">{icon}</span>
-//       <input
-//         type={type}
-//         name={name}
-//         placeholder={placeholder}
-//         value={value}
-//         onChange={onChange}
-//         required={name !== 'statut_diplomation'}
-//         className="bg-transparent outline-none flex-1 placeholder-white"
-//       />
-//     </div>
-//   );
-
-//   const renderSelect = (placeholder, name, options) => (
-//     <div className="flex items-center border-b border-white py-2 text-white">
-//       <span className="mr-2 text-lg"><FaGraduationCap /></span>
-//       <select
-//         name={name}
-//         value={extraData[name] || ''}
-//         onChange={handleExtraChange}
-//         required
-//         className="bg-transparent text-white outline-none flex-1 placeholder-white"
-//       >
-//         <option value="">{placeholder}</option>
-//         {options.map((opt) => (
-//           <option key={opt.id} value={opt.id}>{opt.nom || opt.annee}</option>
-//         ))}
-//       </select>
-//     </div>
-//   );
-
-//   return (
-//     <div className="min-h-screen bg-cyan-100 flex items-center justify-center p-4">
-//       <div className="w-full max-w-6xl bg-white rounded-lg overflow-hidden shadow-md flex flex-col md:flex-row">
-//         {/* Partie gauche */}
-//         <div className="md:w-1/2 bg-white flex flex-col items-center justify-center text-center p-8">
-//           <div className="w-40 h-40 bg-gray-200 mb-4">Logo</div>
-//           <h2 className="text-blue-800 text-3xl font-bold">PAS ENCORE INSCRIS?</h2>
-//           <p className="text-blue-800 mt-2">
-//             inscrivez vous soyez<br />connecter à votre<br />univers académique
-//           </p>
-//         </div>
-
-//         {/* Partie droite */}
-//         <div className="md:w-1/2 bg-blue-700 text-white p-8 relative">
-//           <h3 className="text-2xl font-bold mb-6">inscription</h3>
-
-//           <form className="space-y-4" onSubmit={handleSubmit}>
-//             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-//               {renderInput(<FaUser />, 'Nom', 'nom', 'text', formData.nom, handleInputChange)}
-//               {renderInput(<FaUser />, 'Prénom', 'prenom', 'text', formData.prenom, handleInputChange)}
-//               {renderInput(<FaEnvelope />, 'Email', 'email', 'email', formData.email, handleInputChange)}
-//               {renderInput(<FaLock />, 'Mot de passe', 'password', 'password', formData.password, handleInputChange)}
-//               {renderInput(<FaLock />, 'Confirmation mot de passe', 'password_confirmation', 'password', formData.password_confirmation, handleInputChange)}
-//               {renderInput(<FaUserTie />, 'Téléphone', 'telephone', 'text', formData.telephone, handleInputChange)}
-//               {renderInput(<FaCalendarAlt />, 'Date de naissance', 'date_naissance', 'date', formData.date_naissance, handleInputChange)}
-//               <div className="flex items-center border-b border-white py-2">
-//                 <span className="mr-2 text-lg"><FaUserTie /></span>
-//                 <select
-//                   name="role"
-//                   onChange={handleRoleChange}
-//                   required
-//                   className="bg-transparent text-white outline-none flex-1 placeholder-white"
-//                 >
-//                   <option value="">Sélectionnez un rôle</option>
-//                   {roles.map((role) => (
-//                     <option key={role.id} value={role.nom}>{role.nom}</option>
-//                   ))}
-//                 </select>
-//               </div>
-//             </div>
-
-//             {extraFields.map(({ icon, placeholder, name, type = 'text', options }, index) =>
-//               type === 'select'
-//                 ? renderSelect(placeholder, name, options)
-//                 : renderInput(icon, placeholder, name, type, extraData[name] || '', handleExtraChange)
-//             )}
-
-//             <button
-//               type="submit"
-//               className="w-full bg-white text-blue-700 font-semibold py-2 rounded-full hover:bg-blue-100 transition"
-//             >
-//               s’inscrire
-//             </button>
-//           </form>
-
-//           <div className="mt-6 text-right text-sm">
-//             <span>vous avez déjà un compte ? </span>
-//             <a href="/" className="underline text-white hover:text-blue-300">connexion</a>
-//           </div>
-//         </div>
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default RegisterForm;
-
-
-import React, { useState, useEffect } from 'react';
-import { API_URL } from '../config';
-import { useNavigate } from 'react-router-dom';
-import { messageErreur } from '../services/erreurs';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import {
-  FaUser,
-  FaEnvelope,
-  FaLock,
-  FaGraduationCap,
-  FaKey,
-  FaBuilding,
-  FaUserTie,
-  FaCalendarAlt,
-} from 'react-icons/fa';
+import { FaChalkboardTeacher, FaGraduationCap, FaUserTie } from 'react-icons/fa';
+import BoutonEnvoi from '../components/BoutonEnvoi';
+import Champ from '../components/Champ';
+import MessageFormulaire from '../components/MessageFormulaire';
+import PageAcces from '../components/PageAcces';
+import { API_URL } from '../config';
+import { erreursParChamp, messageErreur } from '../services/erreurs';
+
+const PROFILS = {
+  etudiant: { label: 'Étudiant', icone: FaGraduationCap, section: 'Vos études' },
+  enseignant: { label: 'Enseignant', icone: FaChalkboardTeacher, section: 'Votre poste' },
+  'responsable academique': { label: 'Responsable académique', icone: FaUserTie, section: 'Votre poste' },
+};
+
+// L'API exige une date de naissance antérieure à aujourd'hui.
+const HIER = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+
+const champsDuProfil = (profil, { filieres, annees_academiques: annees }) => {
+  const poste = [
+    { name: 'grade', label: 'Grade' },
+    { name: 'specialite', label: 'Spécialité' },
+  ];
+
+  switch (profil) {
+    case 'etudiant':
+      return [
+        { name: 'filiere_id', label: 'Filière', options: filieres.map(({ id, nom, niveau }) => ({ id, nom: niveau ? `${nom}, niveau ${niveau}` : nom })) },
+        { name: 'annee_academique_id', label: 'Année académique', options: annees },
+        { name: 'annee_entree', label: 'Année d’entrée à l’IUT', type: 'number', min: 2000, max: new Date().getFullYear() + 1 },
+        { name: 'statut_diplomation', label: 'Statut de diplomation (optionnel)', required: false },
+      ];
+    case 'enseignant':
+      return poste;
+    case 'responsable academique':
+      return [
+        ...poste,
+        { name: 'departement', label: 'Département' },
+        { name: 'code_invitation', label: 'Code d’invitation', type: 'password', autoComplete: 'off', aide: 'Remis par l’administration de l’IUT.' },
+      ];
+    default:
+      return [];
+  }
+};
+
+const Section = ({ titre, children }) => (
+  <fieldset>
+    <legend className="mb-4 text-lg font-semibold text-[#093A5D]">{titre}</legend>
+    <div className="grid gap-5 sm:grid-cols-2">{children}</div>
+  </fieldset>
+);
 
 const RegisterForm = () => {
   const navigate = useNavigate();
   const [roles, setRoles] = useState([]);
   const [options, setOptions] = useState({ filieres: [], annees_academiques: [] });
+  const [chargement, setChargement] = useState('en cours');
+  const [profil, setProfil] = useState('');
+  const [formData, setFormData] = useState({});
+  const [erreurs, setErreurs] = useState({});
+  const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const [formData, setFormData] = useState({
-    nom: '',
-    prenom: '',
-    telephone: '',
-    date_naissance: '',
-    email: '',
-    password: '',
-    password_confirmation: '',
-    role_id: '',
-  });
-
-  const [extraFields, setExtraFields] = useState([]);
-  const [extraData, setExtraData] = useState({});
-
-  useEffect(() => {
+  const charger = useCallback(() => {
     Promise.all([axios.get(`${API_URL}/api/roles`), axios.get(`${API_URL}/api/auth/options-inscription`)])
       .then(([rolesResponse, optionsResponse]) => {
-        setRoles(rolesResponse.data);
+        setRoles(rolesResponse.data.filter((role) => PROFILS[role.nom]));
         setOptions(optionsResponse.data);
+        setChargement('fini');
       })
-      .catch((error) => alert(messageErreur(error, 'Impossible de charger le formulaire.')));
+      .catch(() => setChargement('échec'));
   }, []);
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
+  useEffect(charger, [charger]);
+
+  const champsProfil = champsDuProfil(profil, options);
+  const inscriptionsFermees =
+    profil === 'etudiant' && (!options.filieres.length || !options.annees_academiques.length);
+
+  const handleChange = ({ target: { name, value } }) => {
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    setErreurs((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: undefined,
+      ...(name === 'password' && { password_confirmation: undefined }),
     }));
   };
 
-  const handleExtraChange = (e) => {
-    const { name, value } = e.target;
-    setExtraData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
+  const champ = ({ name, ...props }) => (
+    <Champ
+      key={name}
+      name={name}
+      value={formData[name] ?? ''}
+      onChange={handleChange}
+      erreur={erreurs[name]}
+      required
+      {...props}
+    />
+  );
 
-  const handleRoleChange = (e) => {
-    const roleName = e.target.value;
-    const selectedRole = roles.find((r) => r.nom === roleName);
-
-    if (selectedRole) {
-      setFormData((prev) => ({
-        ...prev,
-        role_id: selectedRole.id,
-      }));
-
-      setExtraData({});
-      switch (roleName.toLowerCase()) {
-        case 'etudiant':
-          setExtraFields([
-            { name: 'annee_entree', placeholder: "Année d'entrée", type: 'number', icon: <FaCalendarAlt /> },
-            { name: 'statut_diplomation', placeholder: 'Statut (optionnel)', icon: <FaGraduationCap /> },
-            { name: 'filiere_id', placeholder: 'Filière', type: 'select', options: options.filieres },
-            { name: 'annee_academique_id', placeholder: 'Année académique', type: 'select', options: options.annees_academiques },
-          ]);
-          break;
-        case 'enseignant':
-          setExtraFields([
-            { name: 'grade', placeholder: 'Grade', icon: <FaUserTie /> },
-            { name: 'specialite', placeholder: 'Spécialité', icon: <FaGraduationCap /> },
-          ]);
-          break;
-        case 'responsable academique':
-          setExtraFields([
-            { name: 'grade', placeholder: 'Grade', icon: <FaUserTie /> },
-            { name: 'specialite', placeholder: 'Spécialité', icon: <FaGraduationCap /> },
-            { name: 'departement', placeholder: 'Département', icon: <FaBuilding /> },
-            { name: 'code_invitation', placeholder: "Code d'invitation", type: 'password', icon: <FaKey /> },
-          ]);
-          break;
-        default:
-          setExtraFields([]);
-      }
-    }
+  const signaler = (parChamp, texte) => {
+    setErreurs(parChamp);
+    setMessage(texte);
+    const premier = Object.keys(parChamp).map((nom) => document.querySelector(`form [name="${nom}"]`)).find(Boolean);
+    if (premier) premier.focus();
+    else window.scrollTo({ top: 0 });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setMessage('');
     if (formData.password !== formData.password_confirmation) {
-      alert('Les deux mots de passe sont différents.');
+      signaler({ password_confirmation: 'Les deux mots de passe sont différents.' }, '');
       return;
     }
 
+    // Seuls les champs du profil choisi partent, même si un autre profil avait été commencé.
+    const communs = ['nom', 'prenom', 'telephone', 'date_naissance', 'email', 'password', 'password_confirmation'];
+    const envoyes = [...communs, ...champsProfil.map(({ name }) => name)];
+    const donnees = Object.fromEntries(envoyes.map((nom) => [nom, formData[nom] ?? '']));
+
     setLoading(true);
     try {
-      const res = await axios.post(`${API_URL}/api/auth/register`, { ...formData, ...extraData });
-      alert(res.data.message);
-      navigate('/');
-    } catch (err) {
-      console.error('Erreur d’inscription :', err.response?.data || err.message);
-      alert(messageErreur(err, 'Erreur lors de l’inscription.'));
-    } finally {
+      await axios.post(`${API_URL}/api/auth/register`, {
+        ...donnees,
+        role_id: roles.find((role) => role.nom === profil)?.id,
+      });
+      window.scrollTo(0, 0);
+      navigate('/', { state: { emailInscrit: formData.email.trim() } });
+    } catch (error) {
       setLoading(false);
+      const parChamp = erreursParChamp(error);
+      const inconnus = Object.keys(parChamp).some((nom) => !envoyes.includes(nom));
+      const affichables = Object.keys(parChamp).length > 0 && !inconnus;
+      signaler(parChamp, affichables ? '' : messageErreur(error, 'L’inscription a échoué. Réessayez.'));
     }
   };
 
-  const renderInput = (icon, placeholder, name, type = 'text', value = '', onChange) => (
-    <div className="flex items-center border-b border-white py-2 text-white">
-      <span className="mr-2 text-lg">{icon}</span>
-      <input
-        type={type}
-        name={name}
-        placeholder={placeholder}
-        value={value ?? ''} // Assure une chaîne vide si undefined/null
-        onChange={onChange}
-        required={name !== 'statut_diplomation'}
-        className="bg-transparent outline-none flex-1 placeholder-white"
-      />
-    </div>
-  );
-
-  const renderSelect = (placeholder, name, options) => (
-    <div className="flex items-center border-b border-white py-2 text-white">
-      <span className="mr-2 text-lg"><FaGraduationCap /></span>
-      <select
-        name={name}
-        value={extraData[name] ?? ''}
-        onChange={handleExtraChange}
-        required
-        className="bg-transparent text-white outline-none flex-1 placeholder-white"
-      >
-        <option value="">{placeholder}</option>
-        {options.map((opt) => (
-          <option
-            key={opt.id ?? opt.nom ?? opt}
-            value={opt.id ?? opt.nom ?? opt}
-          >
-            {opt.nom ?? opt.annee ?? opt}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-
   return (
-    <div className="min-h-screen bg-cyan-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-6xl bg-white rounded-lg overflow-hidden shadow-md flex flex-col md:flex-row">
-        {/* Partie gauche */}
-        <div className="md:w-1/2 bg-white flex flex-col items-center justify-center text-center p-8">
-          <div className="w-40 h-40 bg-gray-200 mb-4">Logo</div>
-          <h2 className="text-blue-800 text-3xl font-bold">PAS ENCORE INSCRIS?</h2>
-          <p className="text-blue-800 mt-2">
-            inscrivez vous soyez<br />connecter à votre<br />univers académique
-          </p>
-        </div>
+    <PageAcces accroche="Un seul compte pour suivre votre année à l’IUT de Douala." titre="Créer un compte">
+      <form onSubmit={handleSubmit} className="space-y-8">
+        {message && <MessageFormulaire>{message}</MessageFormulaire>}
 
-        {/* Partie droite */}
-        <div className="md:w-1/2 bg-blue-700 text-white p-8 relative">
-          <h3 className="text-2xl font-bold mb-6">inscription</h3>
-
-          <form className="space-y-4" onSubmit={handleSubmit}>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {renderInput(<FaUser />, 'Nom', 'nom', 'text', formData.nom, handleInputChange)}
-              {renderInput(<FaUser />, 'Prénom', 'prenom', 'text', formData.prenom, handleInputChange)}
-              {renderInput(<FaEnvelope />, 'Email', 'email', 'email', formData.email, handleInputChange)}
-              {renderInput(<FaLock />, 'Mot de passe', 'password', 'password', formData.password, handleInputChange)}
-              {renderInput(<FaLock />, 'Confirmation mot de passe', 'password_confirmation', 'password', formData.password_confirmation, handleInputChange)}
-              {renderInput(<FaUserTie />, 'Téléphone', 'telephone', 'text', formData.telephone, handleInputChange)}
-              {renderInput(<FaCalendarAlt />, 'Date de naissance', 'date_naissance', 'date', formData.date_naissance, handleInputChange)}
-              <div className="flex items-center border-b border-white py-2">
-                <span className="mr-2 text-lg"><FaUserTie /></span>
-                <select
-                  name="role"
-                  onChange={handleRoleChange}
-                  required
-                  className="bg-transparent text-white outline-none flex-1 placeholder-white"
-                >
-                  <option value="">Sélectionnez un rôle</option>
-                  {roles.map((role) => (
-                    <option key={role.id} value={role.nom}>{role.nom}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {extraFields.map(({ icon, placeholder, name, type = 'text', options }) =>
-              type === 'select'
-                ? <React.Fragment key={name}>{renderSelect(placeholder, name, options)}</React.Fragment>
-                : <React.Fragment key={name}>{renderInput(icon, placeholder, name, type, extraData[name] ?? '', handleExtraChange)}</React.Fragment>
-            )}
-
+        {chargement === 'échec' && (
+          <MessageFormulaire>
+            Le formulaire n’a pas pu se charger. Vérifiez votre connexion.{' '}
             <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-white text-blue-700 font-semibold py-2 rounded-full hover:bg-blue-100 transition"
+              type="button"
+              onClick={() => { setChargement('en cours'); charger(); }}
+              className="font-semibold underline underline-offset-4"
             >
-              {loading ? 'Inscription...' : 's’inscrire'}
+              Réessayer
             </button>
-          </form>
+          </MessageFormulaire>
+        )}
 
-          <div className="mt-6 text-right text-sm">
-            <span>vous avez déjà un compte ? </span>
-            <a href="/" className="underline text-white hover:text-blue-300">connexion</a>
+        <fieldset>
+          <legend className="mb-4 text-lg font-semibold text-[#093A5D]">Vous êtes</legend>
+          {chargement === 'en cours' && <p role="status" className="text-sm text-gray-600">Chargement des profils…</p>}
+          <div className="grid gap-3 sm:grid-cols-3">
+            {roles.map((role) => {
+              const { label, icone: Icone } = PROFILS[role.nom];
+              return (
+                <label
+                  key={role.id}
+                  className="relative flex cursor-pointer items-center gap-3 rounded-lg border border-gray-300 bg-white p-3 text-sm font-medium text-[#093A5D] transition hover:border-[#093A5D] has-checked:border-[#093A5D] has-checked:bg-[#093A5D] has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#093A5D] sm:flex-col sm:items-start"
+                >
+                  <input
+                    type="radio" name="role" value={role.nom} required className="sr-only"
+                    checked={profil === role.nom} onChange={() => setProfil(role.nom)}
+                  />
+                  <Icone className="h-5 w-5 shrink-0" />
+                  {label}
+                </label>
+              );
+            })}
           </div>
-        </div>
-      </div>
-    </div>
+        </fieldset>
+
+        {inscriptionsFermees && (
+          <MessageFormulaire>
+            Aucune filière ou année n’est encore ouverte. Contactez votre responsable académique avant de vous inscrire.
+          </MessageFormulaire>
+        )}
+
+        {profil && !inscriptionsFermees && (
+          <>
+            <Section titre="Votre identité">
+              {champ({ name: 'nom', label: 'Nom', autoComplete: 'family-name' })}
+              {champ({ name: 'prenom', label: 'Prénom', autoComplete: 'given-name' })}
+              {champ({ name: 'date_naissance', label: 'Date de naissance', type: 'date', max: HIER, autoComplete: 'bday' })}
+              {champ({ name: 'telephone', label: 'Téléphone', type: 'tel', maxLength: 20, autoComplete: 'tel' })}
+            </Section>
+
+            <Section titre={PROFILS[profil].section}>{champsProfil.map(champ)}</Section>
+
+            <Section titre="Vos identifiants">
+              {champ({ name: 'email', label: 'E-mail', type: 'email', autoComplete: 'username', className: 'sm:col-span-2', aide: 'Votre code de sécurité y sera envoyé. Il vous sera demandé à chaque connexion.' })}
+              {champ({ name: 'password', label: 'Mot de passe', type: 'password', minLength: 8, autoComplete: 'new-password', aide: '8 caractères minimum.' })}
+              {champ({ name: 'password_confirmation', label: 'Confirmer le mot de passe', type: 'password', autoComplete: 'new-password' })}
+            </Section>
+
+            <BoutonEnvoi enCours={loading} texteEnCours="Création du compte…">Créer mon compte</BoutonEnvoi>
+          </>
+        )}
+
+        <p className="text-sm text-gray-600">
+          Déjà un compte ?{' '}
+          <Link to="/" className="font-semibold text-[#093A5D] underline underline-offset-4 hover:text-[#072C47]">
+            Se connecter
+          </Link>
+        </p>
+      </form>
+    </PageAcces>
   );
 };
 

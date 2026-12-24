@@ -10,3 +10,9 @@ export function messageErreur(error, defaut = 'Une erreur est survenue') {
   if (data?.errors) return Object.values(data.errors).flat().join(', ');
   return data?.message || data?.error || defaut;
 }
+
+// Erreurs de validation de l'API rangées par champ : { email: 'Un compte existe déjà…' }
+export function erreursParChamp(error) {
+  const erreurs = error.response?.data?.errors ?? {};
+  return Object.fromEntries(Object.entries(erreurs).map(([champ, messages]) => [champ, [messages].flat()[0]]));
+}

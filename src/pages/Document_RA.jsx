@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
 import { FaPlus, FaEye, FaCheck, FaTimes, FaSearch, FaFileAlt, FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import Sidebar_RA from '../pages/Sidebar_RA';
 import Topbar from '../pages/Topbar';
@@ -38,12 +39,12 @@ const Document_RA = () => {
     const fetchData = async () => {
       try {
         const [documentsResponse, rapportsResponse, anneesResponse, matieresResponse, sallesResponse, notificationsResponse] = await Promise.all([
-          axios.get('http://127.0.0.1:8000/api/documents', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/rapports-stage', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/showyearschool', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/showmatiere', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/showclasse', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/notifications', { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/documents`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/rapports-stage`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/showyearschool`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/showmatiere`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/showclasse`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/notifications`, { headers: { Authorization: `Bearer ${token}` } }),
         ]);
 
         // Normaliser les documents
@@ -70,22 +71,22 @@ const Document_RA = () => {
 
         // Normaliser les rapports
         const normalizedRapports = Array.isArray(rapportsResponse.data) ? rapportsResponse.data.map(rapport => ({
-          id: rapport.document.id,
+          id: rapport.id,
           nom: rapport.titre,
-          type: rapport.document.type,
-          extension: rapport.document.extension,
-          url: rapport.document.url,
+          type: 'rapport',
+          extension: rapport.file?.split('.').pop(),
+          url: rapport.file,
           date_upload: rapport.date_soumission,
           uploader: {
-            id: rapport.etudiant.id,
-            nom: rapport.etudiant.nom,
-            prenom: rapport.etudiant.prenom,
+            id: rapport.etudiant?.id,
+            nom: rapport.etudiant?.nom,
+            prenom: rapport.etudiant?.prenom,
             role: [{ name: 'etudiant' }],
           },
-          anneeAcademique: { id: rapport.annee_academique_id, annee: rapport.annee_academique },
+          anneeAcademique: rapport.anneeAcademique,
           matiere: rapport.matiere,
-          salle_ids: rapport.salle_de_classes.map(salle => salle.id),
-          raison: rapport.document.raison,
+          salle_ids: [],
+          raison: null,
           statut: rapport.statut,
           commentaire: rapport.commentaire,
           source: 'rapport',
@@ -99,7 +100,7 @@ const Document_RA = () => {
         );
 
         setDocuments(uniqueDocuments);
-        setAnnees(Array.isArray(anneesResponse.data) ? anneesResponse.data : []);
+        setAnnees(Array.isArray(anneesResponse.data.data) ? anneesResponse.data.data : []);
         setMatieres(Array.isArray(matieresResponse.data) ? matieresResponse.data : []);
         setSalles(Array.isArray(sallesResponse.data) ? sallesResponse.data : []);
         setNotifications(Array.isArray(notificationsResponse.data) ? notificationsResponse.data : []);
@@ -137,7 +138,7 @@ const Document_RA = () => {
   const sendNotification = async (message, token) => {
     try {
       const response = await axios.post(
-        'http://127.0.0.1:8000/api/notifications',
+        `${API_URL}/api/notifications`,
         { message, is_read: false },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -173,7 +174,7 @@ const Document_RA = () => {
     if (documentForm.raison) formData.append('raison', documentForm.raison);
 
     try {
-      const response = await axios.post('http://127.0.0.1:8000/api/documents', formData, {
+      const response = await axios.post(`${API_URL}/api/documents`, formData, {
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' },
       });
       setDocuments((prev) => [...prev, {
@@ -219,7 +220,7 @@ const Document_RA = () => {
 
     try {
       const response = await axios.post(
-        `http://127.0.0.1:8000/api/rapports-stage/${rapportId}/valider`,
+        `${API_URL}/api/rapports-stage/${rapportId}/valider`,
         { statut, commentaire },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -755,7 +756,7 @@ const Document_RA = () => {
                           )}
                           <p>
                             <strong>Lien :</strong>{' '}
-                            <a href={`http://127.0.0.1:8000/storage/${modal.data?.url}`} target="_blank" rel="noopener noreferrer" className="text-[#F49100] hover:underline">
+                            <a href={`${API_URL}/storage/${modal.data?.url}`} target="_blank" rel="noopener noreferrer" className="text-[#F49100] hover:underline">
                               Visualiser le Document
                             </a>
                           </p>

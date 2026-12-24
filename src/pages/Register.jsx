@@ -208,6 +208,7 @@
 
 
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
 import axios from 'axios';
 import {
   FaUser,
@@ -240,7 +241,7 @@ const RegisterForm = () => {
   const [extraData, setExtraData] = useState({});
 
   useEffect(() => {
-    axios.get('http://localhost:8000/api/roles').then((res) => setRoles(res.data));
+    axios.get(`${API_URL}/api/roles`).then((res) => setRoles(res.data));
     // axios.get('http://localhost:8000/api/filieres').then((res) => setFilieres(res.data));
     // axios.get('http://localhost:8000/api/annees-academiques').then((res) => setAnneesAcademiques(res.data));
   }, []);
@@ -306,7 +307,7 @@ const RegisterForm = () => {
     e.preventDefault();
     try {
       const payload = { ...formData, ...extraData };
-      const res = await axios.post('http://localhost:8000/api/auth/register', payload);
+      const res = await axios.post(`${API_URL}/api/auth/register`, payload);
       alert('Inscription réussie !');
       console.log(res.data);
     } catch (err) {

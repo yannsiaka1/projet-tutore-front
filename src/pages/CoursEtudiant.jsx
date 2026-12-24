@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'react-toastify';
@@ -28,7 +29,7 @@ const CoursEtudiant = () => {
     const fetchData = async () => {
       try {
         // Vérifier le rôle
-        const userResponse = await axios.get('http://127.0.0.1:8000/api/infos', {
+        const userResponse = await axios.get(`${API_URL}/api/infos`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (userResponse.data.role !== 'etudiant') {
@@ -36,7 +37,7 @@ const CoursEtudiant = () => {
         }
 
         // Récupérer les documents
-        const documentsResponse = await axios.get('http://127.0.0.1:8000/api/documents', {
+        const documentsResponse = await axios.get(`${API_URL}/api/documents`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         // Filtrer les documents valides
@@ -70,7 +71,7 @@ const CoursEtudiant = () => {
   const handleDownload = async (id, nom, extension) => {
     try {
       console.log('Tentative de téléchargement:', { id, nom, extension });
-      const response = await axios.get(`http://127.0.0.1:8000/api/documents/download/${id}`, {
+      const response = await axios.get(`${API_URL}/api/documents/download/${id}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
         responseType: 'blob',
       });

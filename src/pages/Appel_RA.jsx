@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
 import { FaCheck, FaEye, FaBook, FaSearch, FaTimes } from 'react-icons/fa';
 import Sidebar_RA from '../pages/Sidebar_RA';
 import Topbar from '../pages/Topbar';
@@ -37,9 +38,9 @@ const Appel_RA = () => {
     const fetchData = async () => {
       try {
         const [coursResponse, appelsResponse] = await Promise.all([
-          axios.get('http://127.0.0.1:8000/api/cours', { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/cours`, { headers: { Authorization: `Bearer ${token}` } }),
           axios.get(
-            selectedCours ? `http://127.0.0.1:8000/api/appels/cours/${selectedCours}` : 'http://127.0.0.1:8000/api/appels',
+            selectedCours ? `${API_URL}/api/appels/cours/${selectedCours}` : `${API_URL}/api/appels`,
             { headers: { Authorization: `Bearer ${token}` } }
           ),
         ]);
@@ -91,7 +92,7 @@ const Appel_RA = () => {
 
     try {
       const response = await axios.post(
-        `http://127.0.0.1:8000/api/appels/${id}/valider`,
+        `${API_URL}/api/appels/${id}/valider`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -99,7 +100,7 @@ const Appel_RA = () => {
       const appel = appels.find((a) => a.id === id);
       const notificationMessage = `Appel validé pour le cours ${appel?.cours?.matiere?.nom || 'N/A'}`;
       await axios.post(
-        'http://127.0.0.1:8000/api/notifications',
+        `${API_URL}/api/notifications`,
         { message: notificationMessage, is_read: false },
         { headers: { Authorization: `Bearer ${token}` } }
       );

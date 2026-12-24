@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
 import { FaChalkboardTeacher, FaSpinner, FaCheckCircle, FaExclamationTriangle } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -41,7 +42,7 @@ const FaireAppel = () => {
 
     // Fetch user ID
     axios
-      .get('http://127.0.0.1:8000/api/infos', {
+      .get(`${API_URL}/api/infos`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((response) => {
@@ -65,7 +66,7 @@ const FaireAppel = () => {
 
     // Fetch tous les cours
     axios
-      .get('http://127.0.0.1:8000/api/cours', {
+      .get(`${API_URL}/api/cours`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((response) => {
@@ -99,7 +100,7 @@ const FaireAppel = () => {
     if (selectedCours) {
       const token = localStorage.getItem('token');
       axios
-        .get(`http://127.0.0.1:8000/api/appels/cours/${selectedCours}`, {
+        .get(`${API_URL}/api/appels/cours/${selectedCours}`, {
           headers: { Authorization: `Bearer ${token}` },
         })
         .then((response) => setAppels(response.data))
@@ -169,7 +170,7 @@ const FaireAppel = () => {
     }
 
     try {
-      const response = await axios.post('http://127.0.0.1:8000/api/appels', formData, {
+      const response = await axios.post(`${API_URL}/api/appels`, formData, {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',

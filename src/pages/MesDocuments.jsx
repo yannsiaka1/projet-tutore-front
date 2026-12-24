@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import { FaFileDownload, FaSpinner, FaExclamationTriangle, FaFileAlt } from 'react-icons/fa';
@@ -28,7 +29,7 @@ const MesDocuments = () => {
     // Fetch documents
     setLoading(true);
     axios
-      .get('http://127.0.0.1:8000/api/getEnseignantDocuments', {
+      .get(`${API_URL}/api/getEnseignantDocuments`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((response) => {
@@ -88,7 +89,7 @@ const MesDocuments = () => {
     }
 
     try {
-      const response = await axios.get(`http://127.0.0.1:8000/api/documents/${documentId}/download`, {
+      const response = await axios.get(`${API_URL}/api/documents/download/${documentId}`, {
         headers: { Authorization: `Bearer ${token}` },
         responseType: 'blob',
       });

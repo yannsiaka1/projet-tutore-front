@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { API_URL } from '../config';
 import { FaPlus, FaEdit, FaTrash, FaTimes, FaSearch, FaCalendar } from 'react-icons/fa';
 import Sidebar_RA from '../pages/Sidebar_RA';
 import Topbar from '../pages/Topbar';
@@ -44,13 +45,13 @@ const ConfigAcademique = () => {
     const fetchData = async () => {
       try {
         const [userResponse, anneesResponse, semestresResponse] = await Promise.all([
-          axios.get('http://127.0.0.1:8000/api/infos', {
+          axios.get(`${API_URL}/api/infos`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
-          axios.get('http://127.0.0.1:8000/api/showyearschool', {
+          axios.get(`${API_URL}/api/showyearschool`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
-          axios.get('http://127.0.0.1:8000/api/showsemestre', {
+          axios.get(`${API_URL}/api/showsemestre`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
         ]);
@@ -117,7 +118,7 @@ const ConfigAcademique = () => {
     try {
       let response;
       if (editAnneeId) {
-        response = await axios.put(`http://127.0.0.1:8000/api/updateyearschool/${editAnneeId}`, anneeForm, {
+        response = await axios.put(`${API_URL}/api/updateyearschool/${editAnneeId}`, anneeForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setAnnees(annees.map((a) => (a.id === editAnneeId ? response.data.annee : a)));
@@ -127,7 +128,7 @@ const ConfigAcademique = () => {
           style: { backgroundColor: '#27AE60', color: '#FFFFFF' },
         });
       } else {
-        response = await axios.post('http://127.0.0.1:8000/api/createyearschool', anneeForm, {
+        response = await axios.post(`${API_URL}/api/createyearschool`, anneeForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setAnnees([...annees, response.data.annee]);
@@ -165,7 +166,7 @@ const ConfigAcademique = () => {
     try {
       let response;
       if (editSemestreId) {
-        response = await axios.put(`http://127.0.0.1:8000/api/updatesemestre/${editSemestreId}`, semestreForm, {
+        response = await axios.put(`${API_URL}/api/updatesemestre/${editSemestreId}`, semestreForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setSemestres(semestres.map((s) => (s.id === editSemestreId ? response.data.semestre : s)));
@@ -175,7 +176,7 @@ const ConfigAcademique = () => {
           style: { backgroundColor: '#27AE60', color: '#FFFFFF' },
         });
       } else {
-        response = await axios.post('http://127.0.0.1:8000/api/createsemestre', semestreForm, {
+        response = await axios.post(`${API_URL}/api/createsemestre`, semestreForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setSemestres([...semestres, response.data.semestre]);
@@ -210,7 +211,7 @@ const ConfigAcademique = () => {
       return;
     }
     try {
-      await axios.delete(`http://127.0.0.1:8000/api/deleteyearschool/${modal.data?.id}`, {
+      await axios.delete(`${API_URL}/api/deleteyearschool/${modal.data?.id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setAnnees(annees.filter((a) => a.id !== modal.data?.id));
@@ -242,7 +243,7 @@ const ConfigAcademique = () => {
       return;
     }
     try {
-      await axios.delete(`http://127.0.0.1:8000/api/deletesemestre/${modal.data?.id}`, {
+      await axios.delete(`${API_URL}/api/deletesemestre/${modal.data?.id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setSemestres(semestres.filter((s) => s.id !== modal.data?.id));

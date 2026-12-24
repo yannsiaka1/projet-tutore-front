@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
 import { FaUpload, FaFileAlt, FaSpinner, FaCheckCircle, FaExclamationTriangle } from 'react-icons/fa';
 import axios from 'axios';
 import { toast } from 'react-toastify';
@@ -44,7 +45,7 @@ const TeleverserCours = () => {
 
     // Fetch années académiques
     axios
-      .get(`http://127.0.0.1:8000/api/showyearschool?page=${page}`, {
+      .get(`${API_URL}/api/showyearschool?page=${page}`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((response) => {
@@ -69,7 +70,7 @@ const TeleverserCours = () => {
 
     // Fetch matières
     axios
-      .get('http://127.0.0.1:8000/api/showmatiere', {
+      .get(`${API_URL}/api/showmatiere`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((response) => setMatieres(response.data))
@@ -91,7 +92,7 @@ const TeleverserCours = () => {
 
     // Fetch salles
     axios
-      .get('http://127.0.0.1:8000/api/showclasse', {
+      .get(`${API_URL}/api/showclasse`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((response) => setSalles(response.data))
@@ -113,7 +114,7 @@ const TeleverserCours = () => {
 
     // Fetch documents
     axios
-      .get('http://127.0.0.1:8000/api/documents', {
+      .get(`${API_URL}/api/documents`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((response) => setDocuments(response.data))
@@ -194,11 +195,11 @@ const TeleverserCours = () => {
     data.append('file', formData.file);
     data.append('annee_academique_id', formData.annee_academique_id);
     if (formData.matiere_id) data.append('matiere_id', formData.matiere_id);
-    if (formData.salle_ids.length) data.append('salle_ids', JSON.stringify(formData.salle_ids));
+    formData.salle_ids.forEach((id, index) => data.append(`salle_ids[${index}]`, id));
     if (formData.raison) data.append('raison', formData.raison);
 
     try {
-      const response = await axios.post('http://127.0.0.1:8000/api/documents', data, {
+      const response = await axios.post(`${API_URL}/api/documents`, data, {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'multipart/form-data',
@@ -554,7 +555,7 @@ const TeleverserCours = () => {
                       </p>
                       <div className="mt-2 flex gap-2">
                         <a
-                          href={`http://127.0.0.1:8000/storage/${doc.url}`}
+                          href={`${API_URL}/storage/${doc.url}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="btn-secondary"

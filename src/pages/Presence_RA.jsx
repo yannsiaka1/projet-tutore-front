@@ -1,4 +1,5 @@
 import React, { useState, useEffect, Component, useRef } from 'react';
+import { API_URL } from '../config';
 import { FaBook, FaSearch, FaInfoCircle, FaEdit, FaTimes, FaFileExcel } from 'react-icons/fa';
 import Sidebar_RA from '../pages/Sidebar_RA';
 import Topbar from '../pages/Topbar';
@@ -61,10 +62,10 @@ const Presence_RA = () => {
     const fetchData = async () => {
       try {
         const [userResponse, sallesResponse, presencesResponse] = await Promise.all([
-          axios.get('http://127.0.0.1:8000/api/infos', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/showclasse', { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/infos`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/showclasse`, { headers: { Authorization: `Bearer ${token}` } }),
           selectedSalle
-            ? axios.get(`http://127.0.0.1:8000/api/presences/salle/${selectedSalle}`, {
+            ? axios.get(`${API_URL}/api/presences/salle/${selectedSalle}`, {
                 headers: { Authorization: `Bearer ${token}` },
               })
             : Promise.resolve({ data: [] }),
@@ -146,7 +147,7 @@ const Presence_RA = () => {
     const token = localStorage.getItem('token');
     try {
       const response = await axios.put(
-        `http://127.0.0.1:8000/api/presences/${editPresence.id}`,
+        `${API_URL}/api/presences/${editPresence.id}`,
         { etat: editEtat, remarque: editRemarque },
         { headers: { Authorization: `Bearer ${token}` } }
       );

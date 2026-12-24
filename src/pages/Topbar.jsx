@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
 import { FaBell, FaBars, FaUserCircle, FaSignOutAlt } from 'react-icons/fa';
 import { NavLink, useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -43,7 +44,7 @@ const Topbar = () => {
 
     const fetchUser = async () => {
       try {
-        const response = await axios.get('http://127.0.0.1:8000/api/infos', {
+        const response = await axios.get(`${API_URL}/api/infos`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setUser(response.data);
@@ -60,7 +61,7 @@ const Topbar = () => {
 
     const fetchNotifications = async () => {
       try {
-        const response = await axios.get('http://127.0.0.1:8000/api/notifications', {
+        const response = await axios.get(`${API_URL}/api/notifications`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setNotifications(Array.isArray(response.data) ? response.data : []);
@@ -89,7 +90,7 @@ const Topbar = () => {
     const token = localStorage.getItem('token');
     if (!token) return;
     try {
-      await axios.post(`http://127.0.0.1:8000/api/notifications/${id}/read`, {}, {
+      await axios.post(`${API_URL}/api/notifications/${id}/read`, {}, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));

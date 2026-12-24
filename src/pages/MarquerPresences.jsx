@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
 import { useParams, useNavigate } from 'react-router-dom';
 import { FaCheck, FaTimes, FaSpinner, FaCheckCircle, FaExclamationTriangle, FaChalkboardTeacher } from 'react-icons/fa';
 import axios from 'axios';
@@ -38,7 +39,7 @@ const MarquerPresences = () => {
     // Fetch appel details
     setLoading(true);
     axios
-      .get(`http://127.0.0.1:8000/api/appels/${appel_id}`, {
+      .get(`${API_URL}/api/appels/${appel_id}`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((response) => {
@@ -48,7 +49,7 @@ const MarquerPresences = () => {
         if (!salle_id || !annee_academique_id) {
           throw new Error('Données de salle ou d’année académique manquantes');
         }
-        return axios.get(`http://127.0.0.1:8000/api/inscriptions-etudiants?salle_id=${salle_id}&annee_academique_id=${annee_academique_id}`, {
+        return axios.get(`${API_URL}/api/inscriptions-etudiants?salle_id=${salle_id}&annee_academique_id=${annee_academique_id}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
       })
@@ -164,7 +165,7 @@ const MarquerPresences = () => {
     try {
       const promises = Object.entries(presences).map(([etudiantId, { etat, remarque }]) =>
         axios.post(
-          'http://127.0.0.1:8000/api/presences',
+          `${API_URL}/api/presences`,
           {
             appel_id,
             etudiant_id: etudiantId,
@@ -194,7 +195,7 @@ const MarquerPresences = () => {
           className: 'toast-success',
         }
       );
-      navigate('/faire-appel');
+      navigate('/enseignant/faire-appel');
     } catch (error) {
       toast.dismiss(uploadToastId);
       let errorMessage = 'Erreur lors de l’enregistrement des présences';
@@ -251,7 +252,7 @@ const MarquerPresences = () => {
             <div className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded">
               <p>{error}</p>
               <button
-                onClick={() => navigate('/faire-appel')}
+                onClick={() => navigate('/enseignant/faire-appel')}
                 className="mt-4 btn-primary"
               >
                 Retourner à Faire l’appel

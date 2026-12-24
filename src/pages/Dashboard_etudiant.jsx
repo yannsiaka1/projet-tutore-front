@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
 import { useNavigate } from 'react-router-dom';
 import { FaBook, FaChartLine, FaFileAlt, FaEnvelopeOpenText, FaGraduationCap, FaBell, FaUserGraduate } from 'react-icons/fa';
 import { toast } from 'react-toastify';
@@ -53,7 +54,7 @@ const DashboardEtudiant = () => {
 
     const fetchUser = async () => {
       try {
-        const response = await axios.get('http://127.0.0.1:8000/api/infos', {
+        const response = await axios.get(`${API_URL}/api/infos`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (response.data.role !== 'etudiant') {

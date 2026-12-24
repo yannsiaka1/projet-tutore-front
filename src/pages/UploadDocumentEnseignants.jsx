@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import { FaFileUpload, FaSpinner, FaCheckCircle, FaExclamationTriangle } from 'react-icons/fa';
@@ -40,18 +41,18 @@ const UploadDocumentEnseignants = () => {
     const fetchData = async () => {
       try {
         const [anneesResponse, matieresResponse, sallesResponse] = await Promise.all([
-          axios.get('http://127.0.0.1:8000/api/showyearschool', {
+          axios.get(`${API_URL}/api/showyearschool`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
-          axios.get('http://127.0.0.1:8000/api/showmatiere', {
+          axios.get(`${API_URL}/api/showmatiere`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
-          axios.get('http://127.0.0.1:8000/api/showclasse', {
+          axios.get(`${API_URL}/api/showclasse`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
         ]);
 
-        setAnneesAcademiques(anneesResponse.data);
+        setAnneesAcademiques(Array.isArray(anneesResponse.data.data) ? anneesResponse.data.data : []);
         setMatieres(matieresResponse.data);
         setSalles(sallesResponse.data);
       } catch (err) {
@@ -115,7 +116,7 @@ const UploadDocumentEnseignants = () => {
     });
 
     try {
-      const response = await axios.post('http://127.0.0.1:8000/api/documents/enseignants', form, {
+      const response = await axios.post(`${API_URL}/api/documents/enseignants`, form, {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'multipart/form-data',

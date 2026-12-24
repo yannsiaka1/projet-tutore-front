@@ -188,6 +188,7 @@
 // export default Filiere_RA;
 
 import React, { useState, useEffect, useRef } from 'react';
+import { API_URL } from '../config';
 import { FaPlus, FaEdit, FaTrash, FaTimes, FaSearch } from 'react-icons/fa';
 import Sidebar_RA from '../pages/Sidebar_RA';
 import Topbar from '../pages/Topbar';
@@ -226,10 +227,10 @@ const Filiere_RA = () => {
     const fetchData = async () => {
       try {
         const [userResponse, filieresResponse] = await Promise.all([
-          axios.get('http://127.0.0.1:8000/api/infos', {
+          axios.get(`${API_URL}/api/infos`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
-          axios.get('http://127.0.0.1:8000/api/showfiliere', {
+          axios.get(`${API_URL}/api/showfiliere`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
         ]);
@@ -271,7 +272,7 @@ const Filiere_RA = () => {
     try {
       let response;
       if (editFiliereId) {
-        response = await axios.put(`http://127.0.0.1:8000/api/updatefiliere/${editFiliereId}`, filiereForm, {
+        response = await axios.put(`${API_URL}/api/updatefiliere/${editFiliereId}`, filiereForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setFilieres(filieres.map((f) => (f.id === editFiliereId ? response.data.filiere : f)));
@@ -281,7 +282,7 @@ const Filiere_RA = () => {
           style: { backgroundColor: '#27AE60', color: '#FFFFFF' },
         });
       } else {
-        response = await axios.post('http://127.0.0.1:8000/api/createfiliere', filiereForm, {
+        response = await axios.post(`${API_URL}/api/createfiliere`, filiereForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setFilieres([...filieres, response.data.filiere]);
@@ -317,7 +318,7 @@ const Filiere_RA = () => {
       return;
     }
     try {
-      await axios.delete(`http://127.0.0.1:8000/api/deletefiliere/${modal.data?.id}`, {
+      await axios.delete(`${API_URL}/api/deletefiliere/${modal.data?.id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setFilieres(filieres.filter((f) => f.id !== modal.data?.id));

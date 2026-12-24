@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { API_URL } from '../config';
 import { FaPlus, FaEdit, FaTrash, FaTimes, FaSearch, FaBook } from 'react-icons/fa';
 import Sidebar_RA from '../pages/Sidebar_RA';
 import Topbar from '../pages/Topbar';
@@ -46,16 +47,16 @@ const Gestion_UE = () => {
     const fetchData = async () => {
       try {
         const [userResponse, filieresResponse, uesResponse, matieresResponse] = await Promise.all([
-          axios.get('http://127.0.0.1:8000/api/infos', {
+          axios.get(`${API_URL}/api/infos`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
-          axios.get('http://127.0.0.1:8000/api/showfiliere', {
+          axios.get(`${API_URL}/api/showfiliere`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
-          axios.get('http://127.0.0.1:8000/api/showUE', {
+          axios.get(`${API_URL}/api/showUE`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
-          axios.get('http://127.0.0.1:8000/api/showmatiere', {
+          axios.get(`${API_URL}/api/showmatiere`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
         ]);
@@ -131,7 +132,7 @@ const Gestion_UE = () => {
     try {
       let response;
       if (editUeId) {
-        response = await axios.put(`http://127.0.0.1:8000/api/updateUE/${editUeId}`, ueForm, {
+        response = await axios.put(`${API_URL}/api/updateUE/${editUeId}`, ueForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setUes(ues.map((u) => (u.id === editUeId ? response.data.ue : u)));
@@ -141,7 +142,7 @@ const Gestion_UE = () => {
           style: { backgroundColor: '#27AE60', color: '#FFFFFF' },
         });
       } else {
-        response = await axios.post('http://127.0.0.1:8000/api/createUE', ueForm, {
+        response = await axios.post(`${API_URL}/api/createUE`, ueForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setUes([...ues, response.data.ue]);
@@ -180,7 +181,7 @@ const Gestion_UE = () => {
     try {
       let response;
       if (editMatiereId) {
-        response = await axios.put(`http://127.0.0.1:8000/api/updatematiere/${editMatiereId}`, matiereForm, {
+        response = await axios.put(`${API_URL}/api/updatematiere/${editMatiereId}`, matiereForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setMatieres(matieres.map((m) => (m.id === editMatiereId ? response.data.matiere : m)));
@@ -190,7 +191,7 @@ const Gestion_UE = () => {
           style: { backgroundColor: '#27AE60', color: '#FFFFFF' },
         });
       } else {
-        response = await axios.post('http://127.0.0.1:8000/api/creatematiere', matiereForm, {
+        response = await axios.post(`${API_URL}/api/creatematiere`, matiereForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setMatieres([...matieres, response.data.matiere]);
@@ -226,7 +227,7 @@ const Gestion_UE = () => {
       return;
     }
     try {
-      await axios.delete(`http://127.0.0.1:8000/api/deleteUE/${modal.data?.id}`, {
+      await axios.delete(`${API_URL}/api/deleteUE/${modal.data?.id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setUes(ues.filter((u) => u.id !== modal.data?.id));
@@ -259,7 +260,7 @@ const Gestion_UE = () => {
       return;
     }
     try {
-      await axios.delete(`http://127.0.0.1:8000/api/deletematiere/${modal.data?.id}`, {
+      await axios.delete(`${API_URL}/api/deletematiere/${modal.data?.id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setMatieres(matieres.filter((m) => m.id !== modal.data?.id));

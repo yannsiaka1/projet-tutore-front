@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
 import { FaPlus, FaEdit, FaTrash, FaEye, FaUserPlus, FaChalkboardTeacher, FaSearch, FaArrowLeft, FaArrowRight, FaTimes } from 'react-icons/fa';
 import Sidebar_RA from '../pages/Sidebar_RA';
 import Topbar from '../pages/Topbar';
@@ -42,13 +43,13 @@ const MesClasses = () => {
     const fetchData = async () => {
       try {
         const [userResponse, filieresResponse, sallesResponse, etudiantsResponse, enseignantsResponse, anneesResponse, notificationsResponse] = await Promise.all([
-          axios.get('http://127.0.0.1:8000/api/infos', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/showfiliere', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/showclasse', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/etudiants', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/enseignants', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/showyearschool', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/notifications', { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/infos`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/showfiliere`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/showclasse`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/etudiants`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/enseignants`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/showyearschool`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/notifications`, { headers: { Authorization: `Bearer ${token}` } }),
         ]);
 
         setUser(userResponse.data);
@@ -104,7 +105,7 @@ const MesClasses = () => {
   const sendNotification = async (message, token) => {
     try {
       const response = await axios.post(
-        'http://127.0.0.1:8000/api/notifications',
+        `${API_URL}/api/notifications`,
         { message, is_read: false },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -136,7 +137,7 @@ const MesClasses = () => {
     try {
       let response;
       if (editSalleId) {
-        response = await axios.put(`http://127.0.0.1:8000/api/updateclasse/${editSalleId}`, formData, {
+        response = await axios.put(`${API_URL}/api/updateclasse/${editSalleId}`, formData, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setSalles(salles.map((s) => (s.id === editSalleId ? { ...response.data.salle, etudiants: s.etudiants, enseignants: s.enseignants } : s)));
@@ -147,7 +148,7 @@ const MesClasses = () => {
         });
         await sendNotification(`Classe ${formData.nom} mise à jour`, token);
       } else {
-        response = await axios.post('http://127.0.0.1:8000/api/createclasse', formData, {
+        response = await axios.post(`${API_URL}/api/createclasse`, formData, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setSalles([...salles, { ...response.data.salle, etudiants: [], enseignants: [] }]);
@@ -183,7 +184,7 @@ const MesClasses = () => {
       return;
     }
     try {
-      await axios.delete(`http://127.0.0.1:8000/api/deleteclasse/${modal.data?.id}`, {
+      await axios.delete(`${API_URL}/api/deleteclasse/${modal.data?.id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setSalles(salles.filter((s) => s.id !== modal.data?.id));
@@ -219,8 +220,8 @@ const MesClasses = () => {
 
     const { type, salleId } = modal;
     const url = type === 'affecter-etudiant'
-      ? `http://127.0.0.1:8000/api/salles-de-classe/${salleId}/affecter-etudiant`
-      : `http://127.0.0.1:8000/api/salles-de-classe/${salleId}/affecter-enseignant`;
+      ? `${API_URL}/api/salles-de-classe/${salleId}/affecter-etudiant`
+      : `${API_URL}/api/salles-de-classe/${salleId}/affecter-enseignant`;
 
     try {
       const response = await axios.post(url, affectationForm, {

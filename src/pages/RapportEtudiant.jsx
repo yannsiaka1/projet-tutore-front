@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'react-toastify';
@@ -42,7 +43,7 @@ const RapportEtudiant = () => {
 
     // Fetch user ID and check role
     axios
-      .get('http://127.0.0.1:8000/api/infos', {
+      .get(`${API_URL}/api/infos`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((response) => {
@@ -70,7 +71,7 @@ const RapportEtudiant = () => {
 
     // Fetch matières
     axios
-      .get('http://127.0.0.1:8000/api/showmatiere', {
+      .get(`${API_URL}/api/showmatiere`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((response) => {
@@ -97,7 +98,7 @@ const RapportEtudiant = () => {
 
     // Fetch rapports
     axios
-      .get('http://127.0.0.1:8000/api/rapports-stage', {
+      .get(`${API_URL}/api/rapports-stage`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((response) => {
@@ -227,7 +228,7 @@ const RapportEtudiant = () => {
       if (formData.matiere_id) data.append('matiere_id', formData.matiere_id);
       if (formData.file) data.append('file', formData.file);
 
-      const response = await axios.post('http://127.0.0.1:8000/api/rapports-stage', data, {
+      const response = await axios.post(`${API_URL}/api/rapports-stage`, data, {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'multipart/form-data',
@@ -294,7 +295,7 @@ const RapportEtudiant = () => {
 
   const handleDownload = (filePath) => {
     if (!filePath) return;
-    const url = `http://127.0.0.1:8000/storage/${filePath}`;
+    const url = `${API_URL}/storage/${filePath}`;
     window.open(url, '_blank');
   };
 

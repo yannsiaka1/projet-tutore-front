@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
 import { FaChalkboardTeacher, FaUsers, FaCalendar, FaUser, FaDownload, FaSearch, FaTimes } from 'react-icons/fa';
 import Sidebar_RA from '../pages/Sidebar_RA';
 import Topbar from '../pages/Topbar';
@@ -32,11 +33,11 @@ const Dashboard_RA = () => {
     const fetchData = async () => {
       try {
         const [userResponse, classesResponse, etudiantsResponse, anneeResponse, notificationsResponse] = await Promise.all([
-          axios.get('http://127.0.0.1:8000/api/infos', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/showclasse', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/etudiants', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/showyearschool', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/notifications', { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/infos`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/showclasse`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/etudiants`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/showyearschool`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/notifications`, { headers: { Authorization: `Bearer ${token}` } }),
         ]);
 
         setUser(userResponse.data);

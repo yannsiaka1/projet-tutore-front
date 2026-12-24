@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
 import { FaPlus, FaEdit, FaTrash, FaTimes, FaSearch, FaArrowLeft, FaArrowRight, FaBook } from 'react-icons/fa';
 import Sidebar_RA from '../pages/Sidebar_RA';
 import Topbar from '../pages/Topbar';
@@ -41,13 +42,13 @@ const Classe_RA = () => {
     const fetchData = async () => {
       try {
         const [coursResponse, matieresResponse, enseignantsResponse, sallesResponse, semestresResponse, anneesResponse, notificationsResponse] = await Promise.all([
-          axios.get('http://127.0.0.1:8000/api/cours', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/showmatiere', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/enseignants', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/showclasse', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/showsemestre', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/showyearschool', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/notifications', { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/cours`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/showmatiere`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/enseignants`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/showclasse`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/showsemestre`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/showyearschool`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/notifications`, { headers: { Authorization: `Bearer ${token}` } }),
         ]);
 
         setCours(Array.isArray(coursResponse.data) ? coursResponse.data : []);
@@ -113,7 +114,7 @@ const Classe_RA = () => {
   const sendNotification = async (message, token) => {
     try {
       const response = await axios.post(
-        'http://127.0.0.1:8000/api/notifications',
+        `${API_URL}/api/notifications`,
         { message, is_read: false },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -143,7 +144,7 @@ const Classe_RA = () => {
     try {
       let response;
       if (editCoursId) {
-        response = await axios.put(`http://127.0.0.1:8000/api/cours/${editCoursId}`, coursForm, {
+        response = await axios.put(`${API_URL}/api/cours/${editCoursId}`, coursForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setCours(cours.map((c) => (c.id === editCoursId ? response.data.cours : c)));
@@ -154,7 +155,7 @@ const Classe_RA = () => {
         });
         await sendNotification(`Cours mis à jour`, token);
       } else {
-        response = await axios.post('http://127.0.0.1:8000/api/cours', coursForm, {
+        response = await axios.post(`${API_URL}/api/cours`, coursForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setCours([...cours, response.data.cours]);
@@ -191,7 +192,7 @@ const Classe_RA = () => {
       return;
     }
     try {
-      await axios.delete(`http://127.0.0.1:8000/api/cours/${id}`, {
+      await axios.delete(`${API_URL}/api/cours/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setCours(cours.filter((c) => c.id !== id));

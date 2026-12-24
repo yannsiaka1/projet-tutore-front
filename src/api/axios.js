@@ -1,7 +1,8 @@
 import axios from 'axios';
+import { API_URL } from '../config';
 
 const api = axios.create({
-  baseURL: 'http://localhost:8000/api', // 🔁 à adapter selon ton port Laravel
+  baseURL: `${API_URL}/api`, // 🔁 à adapter selon ton port Laravel
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',

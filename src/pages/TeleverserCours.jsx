@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { API_URL } from '../config';
+import { messageErreur } from '../services/erreurs';
 import { FaUpload, FaFileAlt, FaSpinner, FaCheckCircle, FaExclamationTriangle } from 'react-icons/fa';
 import axios from 'axios';
 import { toast } from 'react-toastify';
@@ -22,8 +23,6 @@ const TeleverserCours = () => {
   const [salles, setSalles] = useState([]);
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -45,12 +44,11 @@ const TeleverserCours = () => {
 
     // Fetch années académiques
     axios
-      .get(`${API_URL}/api/showyearschool?page=${page}`, {
+      .get(`${API_URL}/api/showyearschool`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((response) => {
         setAnneesAcademiques(response.data.data || response.data);
-        setTotalPages(response.data.last_page || 1);
       })
       .catch((error) => {
         console.error('Erreur lors du chargement des années académiques', error);
@@ -133,7 +131,7 @@ const TeleverserCours = () => {
           }
         );
       });
-  }, [page]);
+  }, []);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -231,26 +229,7 @@ const TeleverserCours = () => {
       document.getElementById('file-input').value = null;
     } catch (error) {
       toast.dismiss(uploadToastId);
-      let errorMessage = 'Erreur lors du téléversement';
-      if (error.response) {
-        switch (error.response.status) {
-          case 401:
-            errorMessage = 'Utilisateur non authentifié';
-            break;
-          case 403:
-            errorMessage = 'Action non autorisée';
-            break;
-          case 422:
-            const errors = error.response.data.errors;
-            errorMessage = Object.values(errors).flat().join(', ');
-            break;
-          case 500:
-            errorMessage = error.response.data.error || 'Erreur serveur';
-            break;
-          default:
-            errorMessage = 'Erreur inconnue';
-        }
-      }
+      const errorMessage = messageErreur(error, 'Erreur lors du téléversement');
       toast.error(
         <div className="flex items-center gap-2">
           <FaExclamationTriangle className="w-5 h-5" />
@@ -393,9 +372,9 @@ const TeleverserCours = () => {
         isOpen={isSidebarOpen}
         toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
       />
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col pt-16">
         <TopbarEnseignant toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
-        <main className="flex-1 p-4 sm:p-6 md:p-8 md:pl-56 bg-[#F7F9FC] shadow-inner">
+        <main className="flex-1 p-4 sm:p-6 md:p-8 bg-[#F7F9FC] shadow-inner">
           <h1 className="text-xl sm:text-2xl font-bold text-[#093A5D] mb-6 flex items-center gap-3">
             <FaUpload className="w-6 h-6" />
             Téléverser un cours
@@ -566,27 +545,6 @@ const TeleverserCours = () => {
                       </div>
                     </div>
                   ))}
-                </div>
-                <div className="mt-4 flex justify-center gap-2">
-                  <button
-                    onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
-                    disabled={page === 1}
-                    className="pagination-btn"
-                    aria-label="Page précédente"
-                  >
-                    Précédent
-                  </button>
-                  <span className="text-sm text-[#093A5D]" aria-label={`Page actuelle ${page} sur ${totalPages}`}>
-                    Page {page} / {totalPages}
-                  </span>
-                  <button
-                    onClick={() => setPage((prev) => Math.min(prev + 1, totalPages))}
-                    disabled={page === totalPages}
-                    className="pagination-btn"
-                    aria-label="Page suivante"
-                  >
-                    Suivant
-                  </button>
                 </div>
               </>
             ) : (

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { API_URL } from '../config';
+import { notifier } from '../services/notifications';
 import { FaCheck, FaEye, FaBook, FaSearch, FaTimes } from 'react-icons/fa';
 import Sidebar_RA from '../pages/Sidebar_RA';
 import Topbar from '../pages/Topbar';
@@ -15,13 +16,7 @@ const Appel_RA = () => {
   const [loading, setLoading] = useState({ appels: true, cours: true });
   const [error, setError] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [notifications, setNotifications] = useState([]);
   const [modal, setModal] = useState({ isOpen: false, type: '', data: null });
-  const [user, setUser] = useState({
-    nom: 'Tchamgoue',
-    prenom: 'Jean',
-    role: 'Responsable Académique',
-  });
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -91,7 +86,7 @@ const Appel_RA = () => {
     }
 
     try {
-      const response = await axios.post(
+      await axios.post(
         `${API_URL}/api/appels/${id}/valider`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
@@ -99,12 +94,7 @@ const Appel_RA = () => {
       setAppels(appels.map((appel) => (appel.id === id ? { ...appel, etat: 'valide' } : appel)));
       const appel = appels.find((a) => a.id === id);
       const notificationMessage = `Appel validé pour le cours ${appel?.cours?.matiere?.nom || 'N/A'}`;
-      await axios.post(
-        `${API_URL}/api/notifications`,
-        { message: notificationMessage, is_read: false },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      setNotifications([...notifications, { id: Date.now(), message: notificationMessage, date: new Date().toLocaleString(), is_read: false }]);
+      await notifier(notificationMessage);
       toast.success('Appel validé', {
         position: 'top-right',
         autoClose: 3000,
@@ -191,7 +181,7 @@ const Appel_RA = () => {
       <div className="flex min-h-screen bg-gradient-to-b from-[#F7F9FC] to-[#E5E9F0] font-poppins">
         <Sidebar_RA isOpen={isSidebarOpen} toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
         <div className="flex-1 flex flex-col pt-16">
-          <Topbar user={user} setNotifications={setNotifications} toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
+          <Topbar />
           <div className="flex-1 p-4 sm:p-6 md:p-8">
             <motion.h1
               initial={{ opacity: 0, y: -20 }}
@@ -231,7 +221,7 @@ const Appel_RA = () => {
                     <option value="">Tous les cours</option>
                     {cours.map((cours) => (
                       <option key={cours.id} value={cours.id}>
-                        {cours.matiere?.nom || 'N/A'} - {cours.salle?.nom || 'N/A'} ({cours.semestre?.libelle || 'N/A'}, {cours.anneeAcademique?.annee || 'N/A'})
+                        {cours.matiere?.nom || 'N/A'} - {cours.salle?.nom || 'N/A'} ({cours.semestre?.libelle || 'N/A'}, {cours.annee_academique?.annee || 'N/A'})
                       </option>
                     ))}
                   </select>
@@ -273,8 +263,8 @@ const Appel_RA = () => {
                               {(appel.enseignant?.utilisateur?.nom || '') + ' ' + (appel.enseignant?.utilisateur?.prenom || 'N/A')}
                             </td>
                             <td className="p-2 sm:p-3 hidden md:table-cell">
-                              {appel.created_at
-                                ? new Date(appel.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+                              {appel.date_heure
+                                ? new Date(appel.date_heure).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })
                                 : 'N/A'}
                             </td>
                             <td className="p-2 sm:p-3 hidden lg:table-cell">{appel.etat}</td>
@@ -314,7 +304,7 @@ const Appel_RA = () => {
                           <div>
                             <span className="font-semibold text-[#093A5D] text-xs">Cours:</span>{' '}
                             {appel.cours
-                              ? `${appel.cours.matiere?.nom || 'N/A'} - ${appel.cours.salle?.nom || 'N/A'} (${appel.cours.semestre?.libelle || 'N/A'}, ${appel.cours.anneeAcademique?.annee || 'N/A'})`
+                              ? `${appel.cours.matiere?.nom || 'N/A'} - ${appel.cours.salle?.nom || 'N/A'} (${appel.cours.semestre?.libelle || 'N/A'}, ${appel.cours.annee_academique?.annee || 'N/A'})`
                               : 'Cours non trouvé'}
                           </div>
                           <div>
@@ -323,8 +313,8 @@ const Appel_RA = () => {
                           </div>
                           <div>
                             <span className="font-semibold text-[#093A5D] text-xs">Date:</span>{' '}
-                            {appel.created_at
-                              ? new Date(appel.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+                            {appel.date_heure
+                              ? new Date(appel.date_heure).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })
                               : 'N/A'}
                           </div>
                           <div>
@@ -366,7 +356,7 @@ const Appel_RA = () => {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.15 }}
-                  className="fixed inset-0 flex items-center justify-center z-50 backdrop-filter backdrop-blur-md bg-gray-900 bg-opacity-20"
+                  className="fixed inset-0 flex items-center justify-center z-50 backdrop-filter backdrop-blur-md bg-gray-900/20"
                 >
                   <motion.div
                     initial={{ scale: 0.95, opacity: 0 }}
@@ -399,7 +389,7 @@ const Appel_RA = () => {
                           <p>
                             <span className="font-semibold text-[#093A5D]">Cours:</span>{' '}
                             {modal.data?.cours
-                              ? `${modal.data.cours.matiere?.nom || 'N/A'} - ${modal.data.cours.salle?.nom || 'N/A'} (${modal.data.cours.semestre?.libelle || 'N/A'}, ${modal.data.cours.anneeAcademique?.annee || 'N/A'})`
+                              ? `${modal.data.cours.matiere?.nom || 'N/A'} - ${modal.data.cours.salle?.nom || 'N/A'} (${modal.data.cours.semestre?.libelle || 'N/A'}, ${modal.data.cours.annee_academique?.annee || 'N/A'})`
                               : 'Cours non trouvé'}
                           </p>
                           <p>
@@ -408,8 +398,8 @@ const Appel_RA = () => {
                           </p>
                           <p>
                             <span className="font-semibold text-[#093A5D]">Date:</span>{' '}
-                            {modal.data?.created_at
-                              ? new Date(modal.data.created_at).toLocaleDateString('fr-FR', {
+                            {modal.data?.date_heure
+                              ? new Date(modal.data.date_heure).toLocaleDateString('fr-FR', {
                                   day: '2-digit',
                                   month: '2-digit',
                                   year: 'numeric',
@@ -423,9 +413,9 @@ const Appel_RA = () => {
                           </p>
                           <p>
                             <span className="font-semibold text-[#093A5D]">Étudiants:</span>{' '}
-                            {modal.data?.etudiants?.length
-                              ? modal.data.etudiants.map((etudiant) => `${etudiant.utilisateur?.nom || 'N/A'} (${etudiant.present ? 'Présent' : 'Absent'})`).join(', ')
-                              : 'Aucune donnée sur les étudiants'}
+                            {modal.data?.presences?.length
+                              ? modal.data.presences.map(({ etudiant, etat }) => `${etudiant?.utilisateur?.prenom ?? ''} ${etudiant?.utilisateur?.nom ?? 'N/A'} (${etat === 'present' ? 'Présent' : 'Absent'})`).join(', ')
+                              : 'Aucune présence saisie'}
                           </p>
                         </div>
                         <div className="flex justify-end mt-4 sm:mt-6">

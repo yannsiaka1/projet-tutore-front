@@ -1,9 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { API_URL } from '../config';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FaBook, FaChartLine, FaFileAlt, FaEnvelopeOpenText, FaGraduationCap, FaBell, FaUserGraduate } from 'react-icons/fa';
-import { toast } from 'react-toastify';
-import axios from 'axios';
 import SidebarEtudiant from './SidebarEtudiant';
 import TopbarEtudiant from './TopbarEtudiant';
 
@@ -36,44 +33,6 @@ const DashboardCard = ({ icon, title, description, buttonText, buttonClass, to }
 
 const DashboardEtudiant = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [user, setUser] = useState(null);
-
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      toast.error('Utilisateur non authentifié', {
-        position: 'top-right',
-        autoClose: 3000,
-        style: { backgroundColor: '#E53E3E', color: '#FFFFFF', fontSize: '0.875rem' },
-      });
-      navigate('/');
-      return;
-    }
-
-    const fetchUser = async () => {
-      try {
-        const response = await axios.get(`${API_URL}/api/infos`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (response.data.role !== 'etudiant') {
-          throw new Error('Accès réservé aux étudiants');
-        }
-        setUser(response.data);
-      } catch (err) {
-        console.error('Fetch user error:', err);
-        toast.error(err.message || 'Erreur lors de la récupération des données utilisateur', {
-          position: 'top-right',
-          autoClose: 3000,
-          style: { backgroundColor: '#E53E3E', color: '#FFFFFF', fontSize: '0.875rem' },
-        });
-        navigate('/');
-      }
-    };
-
-    fetchUser();
-  }, [navigate]);
 
   const cards = [
     {
@@ -121,7 +80,6 @@ const DashboardEtudiant = () => {
       title: 'Notifications',
       description: 'Consultez vos notifications récentes.',
       buttonText: 'Voir',
-      buttonText: 'Voir',
       buttonClass: 'bg-[#E53E3E] hover:bg-[#c0392b]',
       to: '/etudiant/notifications',
     },
@@ -136,7 +94,7 @@ const DashboardEtudiant = () => {
           setIsSidebarOpen(!isSidebarOpen);
         }}
       />
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col pt-16">
         <TopbarEtudiant toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
         <main className="flex-1 p-4 sm:p-6 md:p-8 md:pl-16 bg-[#F7F9FC] shadow-inner">
           <h1 className="text-xl sm:text-2xl font-bold text-[#093A5D] mb-6 flex items-center gap-3">

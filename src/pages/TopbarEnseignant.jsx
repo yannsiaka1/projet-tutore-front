@@ -292,9 +292,11 @@
 
 import React, { useState, useEffect } from 'react';
 import { API_URL } from '../config';
+import { ecouterNotifications } from '../services/notifications';
 import { FaBell, FaBars, FaUserCircle, FaSignOutAlt } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { deconnecter } from '../services/session';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -338,7 +340,6 @@ const TopbarEnseignant = ({ toggleSidebar }) => {
           autoClose: 3000,
           style: { backgroundColor: '#E53E3E', color: '#FFFFFF', fontSize: '0.875rem' },
         });
-        navigate('/');
       }
     };
 
@@ -350,11 +351,7 @@ const TopbarEnseignant = ({ toggleSidebar }) => {
         setNotifications(Array.isArray(response.data) ? response.data : []);
       } catch (err) {
         console.error('Erreur lors de la récupération des notifications:', err);
-        setNotifications([
-          { id: 1, message: 'Nouveau cours téléversé', date: '2025-07-28', is_read: false },
-          { id: 2, message: 'Appel à valider pour Salle 101', date: '2025-07-27', is_read: false },
-          { id: 3, message: 'Note saisie pour Matière X', date: '2025-07-26', is_read: true },
-        ]);
+        setNotifications([]);
         toast.error('Erreur lors du chargement des notifications', {
           position: 'top-right',
           autoClose: 3000,
@@ -367,6 +364,8 @@ const TopbarEnseignant = ({ toggleSidebar }) => {
 
     fetchUser();
     fetchNotifications();
+
+    return ecouterNotifications((notification) => setNotifications((prev) => [notification, ...prev]));
   }, [navigate]);
 
   const markAsRead = async (id) => {
@@ -394,7 +393,7 @@ const TopbarEnseignant = ({ toggleSidebar }) => {
 
   const handleLogout = () => {
     try {
-      localStorage.removeItem('token');
+      deconnecter();
       setUser(null);
       setNotifications([]);
       toast.success('Déconnexion réussie !', {

@@ -200,10 +200,9 @@ const Filiere_RA = () => {
   const [filieres, setFilieres] = useState([]);
   const [filiereForm, setFiliereForm] = useState({ nom: '', code: '', niveau: '' });
   const [editFiliereId, setEditFiliereId] = useState(null);
-  const [loading, setLoading] = useState({ filieres: true, user: true });
+  const [loading, setLoading] = useState({ filieres: true });
   const [error, setError] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [user, setUser] = useState(null);
   const [modal, setModal] = useState({ isOpen: false, type: '', data: null });
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('nom');
@@ -220,21 +219,17 @@ const Filiere_RA = () => {
         autoClose: 3000,
         style: { backgroundColor: '#E74C3C', color: '#FFFFFF' },
       });
-      setLoading({ filieres: false, user: false });
+      setLoading({ filieres: false });
       return;
     }
 
     const fetchData = async () => {
       try {
-        const [userResponse, filieresResponse] = await Promise.all([
-          axios.get(`${API_URL}/api/infos`, {
-            headers: { Authorization: `Bearer ${token}` },
-          }),
+        const [filieresResponse] = await Promise.all([
           axios.get(`${API_URL}/api/showfiliere`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
         ]);
-        setUser(userResponse.data);
         setFilieres(Array.isArray(filieresResponse.data) ? filieresResponse.data : []);
       } catch (err) {
         setError('Erreur lors du chargement des données');
@@ -245,7 +240,7 @@ const Filiere_RA = () => {
           style: { backgroundColor: '#E74C3C', color: '#FFFFFF' },
         });
       } finally {
-        setLoading({ filieres: false, user: false });
+        setLoading({ filieres: false });
       }
     };
 
@@ -564,7 +559,7 @@ const Filiere_RA = () => {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
-                className="fixed inset-0 flex items-center justify-center z-50 backdrop-filter backdrop-blur-md bg-gray-900 bg-opacity-20"
+                className="fixed inset-0 flex items-center justify-center z-50 backdrop-filter backdrop-blur-md bg-gray-900/20"
               >
                 <motion.div
                   initial={{ scale: 0.95, opacity: 0 }}

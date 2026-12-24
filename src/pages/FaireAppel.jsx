@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { API_URL } from '../config';
+import { messageErreur } from '../services/erreurs';
 import { FaChalkboardTeacher, FaSpinner, FaCheckCircle, FaExclamationTriangle } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -13,7 +14,6 @@ const FaireAppel = () => {
     cours_id: '',
     date_heure: '',
     commentaire: '',
-    etat: 'brouillon',
   });
   const [cours, setCours] = useState([]);
   const [appels, setAppels] = useState([]);
@@ -189,35 +189,16 @@ const FaireAppel = () => {
           className: 'toast-success',
         }
       );
-      setAppels([...appels, response.data.appel]);
+      setAppels([response.data.appel, ...appels]);
       setFormData({
         cours_id: selectedCours,
         date_heure: '',
         commentaire: '',
-        etat: 'brouillon',
-      });
+          });
       navigate(`/faire-appel/presences/${response.data.appel.id}`);
     } catch (error) {
       toast.dismiss(uploadToastId);
-      let errorMessage = 'Erreur lors de la création de l’appel';
-      if (error.response) {
-        switch (error.response.status) {
-          case 401:
-            errorMessage = 'Utilisateur non authentifié';
-            break;
-          case 403:
-            errorMessage = error.response.data.message || 'Action non autorisée';
-            break;
-          case 422:
-            errorMessage = Object.values(error.response.data.errors).flat().join(', ');
-            break;
-          case 500:
-            errorMessage = error.response.data.error || 'Erreur serveur';
-            break;
-          default:
-            errorMessage = 'Erreur inconnue';
-        }
-      }
+      const errorMessage = messageErreur(error, 'Erreur lors de la création de l’appel');
       toast.error(
         <div className="flex items-center gap-2">
           <FaExclamationTriangle className="w-5 h-5" />
@@ -339,9 +320,9 @@ const FaireAppel = () => {
         isOpen={isSidebarOpen}
         toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
       />
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col pt-16">
         <TopbarEnseignant toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
-        <main className="flex-1 p-4 sm:p-6 md:p-8 md:pl-56 bg-[#F7F9FC]">
+        <main className="flex-1 p-4 sm:p-6 md:p-8 bg-[#F7F9FC]">
           <h1 className="text-xl sm:text-2xl font-bold text-[#093A5D] mb-6 flex items-center gap-2">
             <FaChalkboardTeacher className="w-6 h-6" />
             Faire l’appel
@@ -362,7 +343,7 @@ const FaireAppel = () => {
                   <option value="">Sélectionner un cours</option>
                   {cours.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.matiere?.nom} ({c.salle?.nom ?? 'N/A'}, {c.anneeAcademique?.annee ?? 'N/A'})
+                      {c.matiere?.nom} ({c.salle?.nom ?? 'N/A'}, {c.annee_academique?.annee ?? 'N/A'})
                     </option>
                   ))}
                 </select>
@@ -394,23 +375,6 @@ const FaireAppel = () => {
                   aria-label="Commentaire (optionnel)"
                 />
                 <label htmlFor="commentaire">Commentaire (optionnel)</label>
-              </div>
-              <div className="input-container">
-                <select
-                  name="etat"
-                  id="etat"
-                  value={formData.etat}
-                  onChange={handleInputChange}
-                  className="input-field"
-                  required
-                  aria-required="true"
-                  aria-label="État"
-                >
-                  <option value="brouillon">Brouillon</option>
-                  <option value="valide">Valide</option>
-                  <option value="verrouille">Verrouillé</option>
-                </select>
-                <label htmlFor="etat">État</label>
               </div>
               <button
                 type="submit"
@@ -447,10 +411,19 @@ const FaireAppel = () => {
                     <p className="text-xs text-gray-600">
                       Date: {new Date(appel.date_heure).toLocaleString()}
                     </p>
-                    <p className="text-xs text-gray-600">État: {appel.etat}</p>
+                    <p className="text-xs text-gray-600">État: {appel.etat === 'brouillon' ? 'Brouillon' : 'Validé'}</p>
                     <p className="text-xs text-gray-600">
                       Commentaire: {appel.commentaire || 'N/A'}
                     </p>
+                    {appel.etat === 'brouillon' && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/faire-appel/presences/${appel.id}`)}
+                        className="btn-primary mt-2 text-xs"
+                      >
+                        Marquer les présences
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { API_URL } from '../config';
+import { messageErreur } from '../services/erreurs';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'react-toastify';
@@ -17,7 +18,6 @@ const RapportEtudiant = () => {
   const [rapports, setRapports] = useState([]);
   const [matieres, setMatieres] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [userId, setUserId] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const rapportsPerPage = 3;
   const navigate = useNavigate();
@@ -40,34 +40,6 @@ const RapportEtudiant = () => {
       navigate('/');
       return;
     }
-
-    // Fetch user ID and check role
-    axios
-      .get(`${API_URL}/api/infos`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      .then((response) => {
-        if (response.data.role !== 'etudiant') {
-          throw new Error('Accès réservé aux étudiants');
-        }
-        setUserId(response.data.id);
-      })
-      .catch((error) => {
-        console.error('Erreur lors de la récupération de l’utilisateur', error);
-        toast.error(
-          <div className="flex items-center gap-2">
-            <FaExclamationTriangle className="w-5 h-5" />
-            {error.message || 'Erreur lors de la récupération de l’utilisateur'}
-          </div>,
-          {
-            position: 'top-right',
-            autoClose: 5000,
-            toastId: 'user-error',
-            className: 'toast-error',
-          }
-        );
-        navigate('/');
-      });
 
     // Fetch matières
     axios
@@ -256,25 +228,7 @@ const RapportEtudiant = () => {
       setCurrentPage(1); // Retour à la première page après soumission
     } catch (error) {
       toast.dismiss(uploadToastId);
-      let errorMessage = 'Erreur lors de l’envoi du rapport';
-      if (error.response) {
-        switch (error.response.status) {
-          case 401:
-            errorMessage = 'Utilisateur non authentifié';
-            break;
-          case 403:
-            errorMessage = error.response.data.message || 'Action non autorisée';
-            break;
-          case 422:
-            errorMessage = Object.values(error.response.data.errors).flat().join(', ');
-            break;
-          case 500:
-            errorMessage = error.response.data.error || 'Erreur serveur';
-            break;
-          default:
-            errorMessage = 'Erreur inconnue';
-        }
-      }
+      const errorMessage = messageErreur(error, 'Erreur lors de l’envoi du rapport');
       toast.error(
         <div className="flex items-center gap-2">
           <FaExclamationTriangle className="w-5 h-5" />
@@ -322,12 +276,12 @@ const RapportEtudiant = () => {
   const getStatutBadge = (statut) => {
     const styles = {
       soumis: 'bg-[#F49100] text-white',
-      refusé: 'bg-[#E74C3C] text-white',
-      validé: 'bg-[#27AE60] text-white',
+      rejete: 'bg-[#E74C3C] text-white',
+      valide: 'bg-[#27AE60] text-white',
     };
     return (
       <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${styles[statut] || 'bg-gray-500 text-white'}`}>
-        {statut ? statut.charAt(0).toUpperCase() + statut.slice(1) : 'N/A'}
+        {{ soumis: 'Soumis', valide: 'Validé', rejete: 'Rejeté' }[statut] ?? 'N/A'}
       </span>
     );
   };
@@ -476,9 +430,9 @@ const RapportEtudiant = () => {
         isOpen={isSidebarOpen}
         toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
       />
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col pt-16">
         <TopbarEtudiant toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
-        <main className="flex-1 p-4 sm:p-6 md:p-8 md:pl-64 bg-[#F7F9FC] overflow-auto z-10">
+        <main className="flex-1 p-4 sm:p-6 md:p-8 bg-[#F7F9FC]">
           <h1 className="text-xl sm:text-2xl font-bold text-[var(--primary)] mb-6 flex items-center gap-2">
             <FaFileAlt className="w-6 h-6" />
             Mes Rapports de Stage
@@ -524,7 +478,7 @@ const RapportEtudiant = () => {
                   <option value="">Sélectionner une matière</option>
                   {matieres.map((matiere) => (
                     <option key={matiere.id} value={matiere.id}>
-                      {matiere.nom} ({matiere.uniteEnseignement?.anneeAcademique?.annee || 'N/A'})
+                      {matiere.nom} ({matiere.code})
                     </option>
                   ))}
                 </select>
@@ -567,16 +521,16 @@ const RapportEtudiant = () => {
                       Étudiant: {rapport.etudiant ? `${rapport.etudiant.prenom} ${rapport.etudiant.nom}` : 'N/A'}
                     </p>
                     <p className="text-xs text-gray-600">
-                      Enseignant: {rapport.enseignant ? `${rapport.enseignant.prenom} ${rapport.enseignant.nom}` : 'N/A'}
-                    </p>
-                    <p className="text-xs text-gray-600">
                       Date: {rapport.date_soumission ? new Date(rapport.date_soumission).toLocaleString() : 'N/A'}
                     </p>
                     <p className="text-xs text-gray-600">
                       Matière: {rapport.matiere ? rapport.matiere.nom : 'N/A'}
                     </p>
+                    {rapport.commentaire && (
+                      <p className="text-xs text-gray-600">Commentaire: {rapport.commentaire}</p>
+                    )}
                     <p className="text-xs text-gray-600">
-                      Année: {rapport.anneeAcademique ? rapport.anneeAcademique.annee : 'N/A'}
+                      Année: {rapport.annee_academique ? rapport.annee_academique.annee : 'N/A'}
                     </p>
                     <p className="text-xs text-gray-600 flex items-center gap-2">
                       Fichier:{' '}

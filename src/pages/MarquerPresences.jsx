@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { API_URL } from '../config';
+import { messageErreur } from '../services/erreurs';
 import { useParams, useNavigate } from 'react-router-dom';
 import { FaCheck, FaTimes, FaSpinner, FaCheckCircle, FaExclamationTriangle, FaChalkboardTeacher } from 'react-icons/fa';
 import axios from 'axios';
@@ -37,6 +38,7 @@ const MarquerPresences = () => {
     }
 
     // Fetch appel details
+    let dejaSaisies = {};
     setLoading(true);
     axios
       .get(`${API_URL}/api/appels/${appel_id}`, {
@@ -44,6 +46,12 @@ const MarquerPresences = () => {
       })
       .then((response) => {
         setAppel(response.data);
+        if (response.data.etat !== 'brouillon') {
+          throw new Error('Cet appel est validé : les présences ne peuvent plus être modifiées');
+        }
+        dejaSaisies = Object.fromEntries(
+          response.data.presences.map(({ etudiant_id, etat, remarque }) => [etudiant_id, { etat, remarque: remarque ?? '' }])
+        );
         const salle_id = response.data.cours?.salle_id;
         const annee_academique_id = response.data.cours?.annee_academique_id;
         if (!salle_id || !annee_academique_id) {
@@ -73,34 +81,14 @@ const MarquerPresences = () => {
           setPresences(
             response.data.reduce((acc, etudiant) => ({
               ...acc,
-              [etudiant.id]: { etat: 'present', remarque: '' },
+              [etudiant.id]: dejaSaisies[etudiant.id] ?? { etat: 'present', remarque: '' },
             }), {})
           );
         }
       })
       .catch((error) => {
         console.error('Erreur lors du chargement des données', error);
-        let errorMessage = 'Erreur lors du chargement des étudiants ou de l’appel';
-        if (error.response) {
-          switch (error.response.status) {
-            case 401:
-              errorMessage = 'Utilisateur non authentifié';
-              break;
-            case 403:
-              errorMessage = error.response.data.message || 'Action non autorisée';
-              break;
-            case 404:
-              errorMessage = error.response.data.message || 'Appel ou données non trouvées';
-              break;
-            case 500:
-              errorMessage = error.response.data.error || 'Erreur serveur interne';
-              break;
-            default:
-              errorMessage = 'Erreur inconnue';
-          }
-        } else {
-          errorMessage = error.message || 'Erreur réseau';
-        }
+        const errorMessage = messageErreur(error, 'Erreur lors du chargement des étudiants ou de l’appel');
         setError(errorMessage);
         toast.error(
           <div className="flex items-center gap-2">
@@ -198,25 +186,7 @@ const MarquerPresences = () => {
       navigate('/enseignant/faire-appel');
     } catch (error) {
       toast.dismiss(uploadToastId);
-      let errorMessage = 'Erreur lors de l’enregistrement des présences';
-      if (error.response) {
-        switch (error.response.status) {
-          case 401:
-            errorMessage = 'Utilisateur non authentifié';
-            break;
-          case 403:
-            errorMessage = error.response.data.message || 'Action non autorisée';
-            break;
-          case 422:
-            errorMessage = Object.values(error.response.data.errors).flat().join(', ');
-            break;
-          case 500:
-            errorMessage = error.response.data.error || 'Erreur serveur';
-            break;
-          default:
-            errorMessage = 'Erreur inconnue';
-        }
-      }
+      const errorMessage = messageErreur(error, 'Erreur lors de l’enregistrement des présences');
       toast.error(
         <div className="flex items-center gap-2">
           <FaExclamationTriangle className="w-5 h-5" />
@@ -242,9 +212,9 @@ const MarquerPresences = () => {
           isOpen={isSidebarOpen}
           toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
         />
-        <div className="flex-1 flex flex-col">
+        <div className="flex-1 flex flex-col pt-16">
           <TopbarEnseignant toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
-          <main className="flex-1 p-4 sm:p-6 md:p-8 md:pl-56 bg-[#F7F9FC]">
+          <main className="flex-1 p-4 sm:p-6 md:p-8 bg-[#F7F9FC]">
             <h1 className="text-xl sm:text-2xl font-bold text-[#093A5D] mb-6 flex items-center gap-2">
               <FaChalkboardTeacher className="w-6 h-6" />
               Marquer les présences
@@ -377,9 +347,9 @@ const MarquerPresences = () => {
         isOpen={isSidebarOpen}
         toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
       />
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col pt-16">
         <TopbarEnseignant toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
-        <main className="flex-1 p-4 sm:p-6 md:p-8 md:pl-56 bg-[#F7F9FC]">
+        <main className="flex-1 p-4 sm:p-6 md:p-8 bg-[#F7F9FC]">
           <h1 className="text-xl sm:text-2xl font-bold text-[#093A5D] mb-6 flex items-center gap-2">
             <FaChalkboardTeacher className="w-6 h-6" />
             Marquer les présences

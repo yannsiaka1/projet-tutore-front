@@ -15,10 +15,9 @@ const Gestion_UE = () => {
   const [matiereForm, setMatiereForm] = useState({ nom: '', code: '', ue_id: '', credits: '' });
   const [editUeId, setEditUeId] = useState(null);
   const [editMatiereId, setEditMatiereId] = useState(null);
-  const [loading, setLoading] = useState({ ues: true, matieres: true, filieres: true, user: true });
+  const [loading, setLoading] = useState({ ues: true, matieres: true, filieres: true });
   const [error, setError] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [user, setUser] = useState(null);
   const [modal, setModal] = useState({ isOpen: false, type: '', data: null });
   const [searchUeQuery, setSearchUeQuery] = useState('');
   const [searchMatiereQuery, setSearchMatiereQuery] = useState('');
@@ -40,16 +39,13 @@ const Gestion_UE = () => {
         autoClose: 3000,
         style: { backgroundColor: '#E74C3C', color: '#FFFFFF' },
       });
-      setLoading({ ues: false, matieres: false, filieres: false, user: false });
+      setLoading({ ues: false, matieres: false, filieres: false });
       return;
     }
 
     const fetchData = async () => {
       try {
-        const [userResponse, filieresResponse, uesResponse, matieresResponse] = await Promise.all([
-          axios.get(`${API_URL}/api/infos`, {
-            headers: { Authorization: `Bearer ${token}` },
-          }),
+        const [filieresResponse, uesResponse, matieresResponse] = await Promise.all([
           axios.get(`${API_URL}/api/showfiliere`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
@@ -60,7 +56,6 @@ const Gestion_UE = () => {
             headers: { Authorization: `Bearer ${token}` },
           }),
         ]);
-        setUser(userResponse.data);
         setFilieres(Array.isArray(filieresResponse.data) ? filieresResponse.data : []);
         setUes(Array.isArray(uesResponse.data) ? uesResponse.data : []);
         setMatieres(Array.isArray(matieresResponse.data) ? matieresResponse.data : []);
@@ -73,7 +68,7 @@ const Gestion_UE = () => {
           style: { backgroundColor: '#E74C3C', color: '#FFFFFF' },
         });
       } finally {
-        setLoading({ ues: false, matieres: false, filieres: false, user: false });
+        setLoading({ ues: false, matieres: false, filieres: false });
       }
     };
 
@@ -307,8 +302,8 @@ const Gestion_UE = () => {
   });
 
   const sortedMatieres = [...filteredMatieres].sort((a, b) => {
-    let valA = sortMatiereBy === 'uniteEnseignement' ? (a.uniteEnseignement?.nom || '') : (a[sortMatiereBy] || '');
-    let valB = sortMatiereBy === 'uniteEnseignement' ? (b.uniteEnseignement?.nom || '') : (b[sortMatiereBy] || '');
+    let valA = sortMatiereBy === 'unite_enseignement' ? (a.unite_enseignement?.nom || '') : (a[sortMatiereBy] || '');
+    let valB = sortMatiereBy === 'unite_enseignement' ? (b.unite_enseignement?.nom || '') : (b[sortMatiereBy] || '');
     if (typeof valA === 'string' && typeof valB === 'string') {
       valA = valA.toLowerCase();
       valB = valB.toLowerCase();
@@ -398,12 +393,12 @@ const Gestion_UE = () => {
                 transition={{ duration: 0.3 }}
                 className="bg-white/95 backdrop-blur-md rounded-xl shadow-xl p-6 ue-card"
               >
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-between gap-4 mb-6">
                   <div className="flex items-center gap-3">
                     <FaBook className="text-[#093A5D] w-6 h-6" />
                     <h2 className="text-xl font-semibold text-[#093A5D]">Unités d’Enseignement</h2>
                   </div>
-                  <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
                     <div className="relative">
                       <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#093A5D]/50" />
                       <input
@@ -518,12 +513,12 @@ const Gestion_UE = () => {
                 transition={{ duration: 0.3 }}
                 className="bg-white/95 backdrop-blur-md rounded-xl shadow-xl p-6 ue-card"
               >
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-between gap-4 mb-6">
                   <div className="flex items-center gap-3">
                     <FaBook className="text-[#093A5D] w-6 h-6" />
                     <h2 className="text-xl font-semibold text-[#093A5D]">Matières</h2>
                   </div>
-                  <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
                     <div className="relative">
                       <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#093A5D]/50" />
                       <input
@@ -567,8 +562,8 @@ const Gestion_UE = () => {
                             </button>
                           </th>
                           <th className="p-3 text-left">
-                            <button onClick={() => toggleMatiereSort('uniteEnseignement')} className="flex items-center gap-2">
-                              UE {sortMatiereBy === 'uniteEnseignement' && (sortMatiereOrder === 'asc' ? '↑' : '↓')}
+                            <button onClick={() => toggleMatiereSort('unite_enseignement')} className="flex items-center gap-2">
+                              UE {sortMatiereBy === 'unite_enseignement' && (sortMatiereOrder === 'asc' ? '↑' : '↓')}
                             </button>
                           </th>
                           <th className="p-3 text-left">
@@ -590,7 +585,7 @@ const Gestion_UE = () => {
                           >
                             <td className="p-3">{matiere.nom}</td>
                             <td className="p-3">{matiere.code}</td>
-                            <td className="p-3">{matiere.uniteEnseignement?.nom || 'N/A'}</td>
+                            <td className="p-3">{matiere.unite_enseignement?.nom || 'N/A'}</td>
                             <td className="p-3">{matiere.credits}</td>
                             <td className="p-3 flex gap-3">
                               <button
@@ -646,7 +641,7 @@ const Gestion_UE = () => {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.2 }}
-                  className="fixed inset-0 flex items-center justify-center z-50 backdrop-filter backdrop-blur-md bg-gray-900 bg-opacity-20"
+                  className="fixed inset-0 flex items-center justify-center z-50 backdrop-filter backdrop-blur-md bg-gray-900/20"
                 >
                   <motion.div
                     initial={{ scale: 0.95, opacity: 0 }}

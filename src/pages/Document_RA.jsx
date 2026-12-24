@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { API_URL } from '../config';
+import { messageErreur } from '../services/erreurs';
+import { notifier } from '../services/notifications';
 import { FaPlus, FaEye, FaCheck, FaTimes, FaSearch, FaFileAlt, FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import Sidebar_RA from '../pages/Sidebar_RA';
 import Topbar from '../pages/Topbar';
 import axios from 'axios';
+import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -12,9 +15,8 @@ const Document_RA = () => {
   const [annees, setAnnees] = useState([]);
   const [matieres, setMatieres] = useState([]);
   const [salles, setSalles] = useState([]);
-  const [notifications, setNotifications] = useState([]);
   const [documentForm, setDocumentForm] = useState({ nom: '', type: '', file: null, annee_academique_id: '', matiere_id: '', salle_ids: [], raison: '' });
-  const [loading, setLoading] = useState({ documents: true, annees: true, matieres: true, salles: true, notifications: true });
+  const [loading, setLoading] = useState({ documents: true, annees: true, matieres: true, salles: true });
   const [error, setError] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [modal, setModal] = useState({ isOpen: false, type: '', data: null });
@@ -32,19 +34,18 @@ const Document_RA = () => {
         autoClose: 3000,
         style: { backgroundColor: '#E74C3C', color: '#FFFFFF', fontSize: '0.875rem' },
       });
-      setLoading({ documents: false, annees: false, matieres: false, salles: false, notifications: false });
+      setLoading({ documents: false, annees: false, matieres: false, salles: false });
       return;
     }
 
     const fetchData = async () => {
       try {
-        const [documentsResponse, rapportsResponse, anneesResponse, matieresResponse, sallesResponse, notificationsResponse] = await Promise.all([
+        const [documentsResponse, rapportsResponse, anneesResponse, matieresResponse, sallesResponse] = await Promise.all([
           axios.get(`${API_URL}/api/documents`, { headers: { Authorization: `Bearer ${token}` } }),
           axios.get(`${API_URL}/api/rapports-stage`, { headers: { Authorization: `Bearer ${token}` } }),
           axios.get(`${API_URL}/api/showyearschool`, { headers: { Authorization: `Bearer ${token}` } }),
           axios.get(`${API_URL}/api/showmatiere`, { headers: { Authorization: `Bearer ${token}` } }),
           axios.get(`${API_URL}/api/showclasse`, { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get(`${API_URL}/api/notifications`, { headers: { Authorization: `Bearer ${token}` } }),
         ]);
 
         // Normaliser les documents
@@ -59,11 +60,11 @@ const Document_RA = () => {
             id: doc.uploader?.id,
             nom: doc.uploader?.nom,
             prenom: doc.uploader?.prenom,
-            role: doc.uploader?.role && Array.isArray(doc.uploader.role) && doc.uploader.role.length > 0 ? doc.uploader.role : [{ name: 'N/A' }],
+            role: doc.uploader?.role?.nom ?? 'N/A',
           },
-          anneeAcademique: doc.anneeAcademique,
+          annee_academique: doc.annee_academique,
           matiere: doc.matiere,
-          salle_ids: doc.salle_ids ? JSON.parse(doc.salle_ids) : [],
+          salle_ids: doc.salle_ids ?? [],
           raison: doc.raison,
           approved: doc.approved,
           source: 'document',
@@ -81,9 +82,9 @@ const Document_RA = () => {
             id: rapport.etudiant?.id,
             nom: rapport.etudiant?.nom,
             prenom: rapport.etudiant?.prenom,
-            role: [{ name: 'etudiant' }],
+            role: 'etudiant',
           },
-          anneeAcademique: rapport.anneeAcademique,
+          annee_academique: rapport.annee_academique,
           matiere: rapport.matiere,
           salle_ids: [],
           raison: null,
@@ -103,8 +104,8 @@ const Document_RA = () => {
         setAnnees(Array.isArray(anneesResponse.data.data) ? anneesResponse.data.data : []);
         setMatieres(Array.isArray(matieresResponse.data) ? matieresResponse.data : []);
         setSalles(Array.isArray(sallesResponse.data) ? sallesResponse.data : []);
-        setNotifications(Array.isArray(notificationsResponse.data) ? notificationsResponse.data : []);
       } catch (err) {
+        console.error('Fetch error:', err);
         setError('Erreur lors du chargement des données');
         toast.error('Erreur lors du chargement des données', {
           position: 'top-right',
@@ -112,7 +113,7 @@ const Document_RA = () => {
           style: { backgroundColor: '#E74C3C', color: '#FFFFFF', fontSize: '0.875rem' },
         });
       } finally {
-        setLoading({ documents: false, annees: false, matieres: false, salles: false, notifications: false });
+        setLoading({ documents: false, annees: false, matieres: false, salles: false });
       }
     };
 
@@ -133,23 +134,6 @@ const Document_RA = () => {
     setModal({ isOpen: false, type: '', data: null });
     setDocumentForm({ nom: '', type: '', file: null, annee_academique_id: '', matiere_id: '', salle_ids: [], raison: '' });
     setError('');
-  };
-
-  const sendNotification = async (message, token) => {
-    try {
-      const response = await axios.post(
-        `${API_URL}/api/notifications`,
-        { message, is_read: false },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      setNotifications((prev) => [...prev, response.data]);
-    } catch (err) {
-      toast.error('Erreur lors de l’envoi de la notification', {
-        position: 'top-right',
-        autoClose: 3000,
-        style: { backgroundColor: '#E74C3C', color: '#FFFFFF', fontSize: '0.875rem' },
-      });
-    }
   };
 
   const handleDocumentSubmit = async (e) => {
@@ -184,7 +168,7 @@ const Document_RA = () => {
           id: response.data.document.uploader_id,
           nom: response.data.document.uploader?.nom,
           prenom: response.data.document.uploader?.prenom,
-          role: response.data.document.uploader?.role || [{ name: 'N/A' }],
+          role: response.data.document.uploader?.role?.nom ?? 'N/A',
         },
       }]);
       toast.success(`Document ${documentForm.nom} téléversé`, {
@@ -192,12 +176,10 @@ const Document_RA = () => {
         autoClose: 3000,
         style: { backgroundColor: '#27AE60', color: '#FFFFFF', fontSize: '0.875rem' },
       });
-      await sendNotification(`Document ${documentForm.nom} téléversé`, token);
+      await notifier(`Document ${documentForm.nom} téléversé`);
       closeModal();
     } catch (err) {
-      const errorMsg = err.response?.data?.errors
-        ? Object.values(err.response.data.errors).flat().join(', ')
-        : 'Erreur lors du téléversement';
+      const errorMsg = messageErreur(err, 'Erreur lors du téléversement');
       setError(errorMsg);
       toast.error(errorMsg, {
         position: 'top-right',
@@ -236,10 +218,33 @@ const Document_RA = () => {
         autoClose: 3000,
         style: { backgroundColor: statut === 'valide' ? '#27AE60' : '#E74C3C', color: '#FFFFFF', fontSize: '0.875rem' },
       });
-      await sendNotification(`Rapport ${documentName} ${statut === 'valide' ? 'validé' : 'rejeté'}`, token);
+      await notifier(`Rapport ${documentName} ${statut === 'valide' ? 'validé' : 'rejeté'}`);
     } catch (err) {
       const errorMsg = err.response?.data?.message || `Erreur lors de la ${statut === 'valide' ? 'validation' : 'rejet'} du rapport`;
       toast.error(errorMsg, {
+        position: 'top-right',
+        autoClose: 3000,
+        style: { backgroundColor: '#E74C3C', color: '#FFFFFF', fontSize: '0.875rem' },
+      });
+    }
+  };
+
+  const handleApproveDocument = async (id, documentName) => {
+    try {
+      await axios.post(`${API_URL}/api/documents/${id}/approve`, {}, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+      });
+      setDocuments((prev) =>
+        prev.map((doc) => (doc.id === id && doc.source === 'document' ? { ...doc, approved: true } : doc))
+      );
+      toast.success(`Document ${documentName} approuvé`, {
+        position: 'top-right',
+        autoClose: 3000,
+        style: { backgroundColor: '#27AE60', color: '#FFFFFF', fontSize: '0.875rem' },
+      });
+      await notifier(`Document ${documentName} approuvé`);
+    } catch (err) {
+      toast.error(messageErreur(err, 'Erreur lors de l’approbation du document'), {
         position: 'top-right',
         autoClose: 3000,
         style: { backgroundColor: '#E74C3C', color: '#FFFFFF', fontSize: '0.875rem' },
@@ -337,7 +342,7 @@ const Document_RA = () => {
       <div className="flex min-h-screen bg-gradient-to-b from-[#F7F9FC] to-[#E5E9F0] font-poppins">
         <Sidebar_RA isOpen={isSidebarOpen} toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
         <div className="flex-1 flex flex-col pt-16">
-          <Topbar notifications={notifications} setNotifications={setNotifications} />
+          <Topbar />
           <div className="flex-1 p-4 sm:p-6 md:p-8">
             <motion.h1
               initial={{ opacity: 0, y: -20 }}
@@ -362,7 +367,7 @@ const Document_RA = () => {
               transition={{ duration: 0.15 }}
               className="bg-white/95 backdrop-blur-md rounded-xl shadow-xl p-4 sm:p-6 document-card max-w-4xl xl:max-w-5xl mx-auto"
             >
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-between gap-4 mb-6">
                 <div className="flex items-center gap-3">
                   <FaFileAlt className="text-[#093A5D] w-5 h-5 sm:w-6 sm:h-6" />
                   <h2 className="text-lg sm:text-xl font-semibold text-[#093A5D]">Liste des Documents et Rapports</h2>
@@ -387,6 +392,12 @@ const Document_RA = () => {
                   >
                     <FaPlus className="w-4 h-4" /> Téléverser
                   </button>
+                  <Link
+                    to="/responsable/documents/enseignants"
+                    className="bg-[#F49100] text-white p-2 sm:p-2.5 rounded-lg flex items-center gap-2 hover:bg-[#e07b00] hover:scale-105 transition-all duration-200 w-full sm:w-auto"
+                  >
+                    <FaPlus className="w-4 h-4" /> Pour les enseignants
+                  </Link>
                 </div>
               </div>
               {loading.documents ? (
@@ -435,10 +446,10 @@ const Document_RA = () => {
                             <td className="p-2 sm:p-3 hidden md:table-cell">{doc.extension}</td>
                             <td className="p-2 sm:p-3">
                               {doc.uploader 
-                                ? `${doc.uploader.nom} ${doc.uploader.prenom} (${doc.uploader.role[0]?.name || 'N/A'})`
+                                ? `${doc.uploader.nom} ${doc.uploader.prenom} (${doc.uploader.role})`
                                 : 'Inconnu'}
                             </td>
-                            <td className="p-2 sm:p-3 hidden lg:table-cell">{doc.anneeAcademique?.annee || 'N/A'}</td>
+                            <td className="p-2 sm:p-3 hidden lg:table-cell">{doc.annee_academique?.annee || 'N/A'}</td>
                             <td className="p-2 sm:p-3 hidden xl:table-cell">
                               {doc.source === 'rapport' ? (
                                 doc.statut === 'valide' ? (
@@ -462,7 +473,16 @@ const Document_RA = () => {
                               >
                                 <FaEye className="w-4 h-4 sm:w-5 sm:h-5" />
                               </button>
-                              {doc.source === 'rapport' && doc.statut === 'en_attente' && (
+                              {doc.source === 'document' && !doc.approved && (
+                                <button
+                                  onClick={() => handleApproveDocument(doc.id, doc.nom)}
+                                  className="text-[#093A5D] hover:text-[#27AE60] hover:scale-110 transition-all duration-200"
+                                  title="Approuver"
+                                >
+                                  <FaCheck className="w-4 h-4 sm:w-5 sm:h-5" />
+                                </button>
+                              )}
+                              {doc.source === 'rapport' && doc.statut === 'soumis' && (
                                 <>
                                   <button
                                     onClick={() => handleValidateDocument(doc.rapportId, doc.nom, 'valide')}
@@ -505,11 +525,11 @@ const Document_RA = () => {
                           <div>
                             <span className="font-semibold text-[#093A5D] text-xs">Uploader:</span>{' '}
                             {doc.uploader 
-                              ? `${doc.uploader.nom} ${doc.uploader.prenom} (${doc.uploader.role[0]?.name || 'N/A'})`
+                              ? `${doc.uploader.nom} ${doc.uploader.prenom} (${doc.uploader.role})`
                               : 'Inconnu'}
                           </div>
                           <div>
-                            <span className="font-semibold text-[#093A5D] text-xs">Année:</span> {doc.anneeAcademique?.annee || 'N/A'}
+                            <span className="font-semibold text-[#093A5D] text-xs">Année:</span> {doc.annee_academique?.annee || 'N/A'}
                           </div>
                           <div>
                             <span className="font-semibold text-[#093A5D] text-xs">Statut:</span>{' '}
@@ -535,7 +555,16 @@ const Document_RA = () => {
                             >
                               <FaEye className="w-4 h-4" />
                             </button>
-                            {doc.source === 'rapport' && doc.statut === 'en_attente' && (
+                            {doc.source === 'document' && !doc.approved && (
+                              <button
+                                onClick={() => handleApproveDocument(doc.id, doc.nom)}
+                                className="text-[#093A5D] hover:text-[#27AE60] hover:scale-110 transition-all duration-200"
+                                title="Approuver"
+                              >
+                                <FaCheck className="w-4 h-4" />
+                              </button>
+                            )}
+                            {doc.source === 'rapport' && doc.statut === 'soumis' && (
                               <>
                                 <button
                                   onClick={() => handleValidateDocument(doc.rapportId, doc.nom, 'valide')}
@@ -595,7 +624,7 @@ const Document_RA = () => {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.15 }}
-                  className="fixed inset-0 flex items-center justify-center z-50 backdrop-filter backdrop-blur-md bg-gray-900 bg-opacity-20"
+                  className="fixed inset-0 flex items-center justify-center z-50 backdrop-filter backdrop-blur-md bg-gray-900/20"
                 >
                   <motion.div
                     initial={{ scale: 0.95, opacity: 0 }}
@@ -728,12 +757,12 @@ const Document_RA = () => {
                           <p>
                             <strong>Uploader :</strong>{' '}
                             {modal.data?.uploader 
-                              ? `${modal.data.uploader.nom} ${modal.data.uploader.prenom} (${modal.data.uploader.role[0]?.name || 'N/A'})`
+                              ? `${modal.data.uploader.nom} ${modal.data.uploader.prenom} (${modal.data.uploader.role})`
                               : 'Inconnu'}
                           </p>
-                          <p><strong>Année :</strong> {modal.data?.anneeAcademique?.annee || 'N/A'}</p>
+                          <p><strong>Année :</strong> {modal.data?.annee_academique?.annee || 'N/A'}</p>
                           <p><strong>Matière :</strong> {modal.data?.matiere?.nom || 'N/A'}</p>
-                          <p><strong>Salles :</strong> {modal.data?.salle_ids?.length ? modal.data.salle_ids.join(', ') : 'N/A'}</p>
+                          <p><strong>Salles :</strong> {modal.data?.salle_ids?.length ? modal.data.salle_ids.map((id) => salles.find((salle) => salle.id === parseInt(id))?.nom ?? id).join(', ') : 'N/A'}</p>
                           <p><strong>Raison :</strong> {modal.data?.raison || 'N/A'}</p>
                           <p>
                             <strong>Statut :</strong>{' '}

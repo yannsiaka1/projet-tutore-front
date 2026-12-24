@@ -170,7 +170,7 @@ const CoursEtudiant = () => {
                   </p>
                   {/* <p className="text-sm font-medium text-[#093A5D]">
                     <span className="font-semibold">Année:</span>{' '}
-                    {doc.anneeAcademique?.nom || 'Non spécifiée'}
+                    {doc.annee_academique?.nom || 'Non spécifiée'}
                   </p> */}
                   <button
                     onClick={() => handleDownload(doc.id, doc.nom, doc.extension)}

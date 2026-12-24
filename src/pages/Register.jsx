@@ -209,22 +209,25 @@
 
 import React, { useState, useEffect } from 'react';
 import { API_URL } from '../config';
+import { useNavigate } from 'react-router-dom';
+import { messageErreur } from '../services/erreurs';
 import axios from 'axios';
 import {
   FaUser,
   FaEnvelope,
   FaLock,
   FaGraduationCap,
-  FaIdCard,
+  FaKey,
   FaBuilding,
   FaUserTie,
   FaCalendarAlt,
 } from 'react-icons/fa';
 
 const RegisterForm = () => {
+  const navigate = useNavigate();
   const [roles, setRoles] = useState([]);
-  // const [filieres, setFilieres] = useState([]);
-  // const [anneesAcademiques, setAnneesAcademiques] = useState([]);
+  const [options, setOptions] = useState({ filieres: [], annees_academiques: [] });
+  const [loading, setLoading] = useState(false);
 
   const [formData, setFormData] = useState({
     nom: '',
@@ -241,9 +244,12 @@ const RegisterForm = () => {
   const [extraData, setExtraData] = useState({});
 
   useEffect(() => {
-    axios.get(`${API_URL}/api/roles`).then((res) => setRoles(res.data));
-    // axios.get('http://localhost:8000/api/filieres').then((res) => setFilieres(res.data));
-    // axios.get('http://localhost:8000/api/annees-academiques').then((res) => setAnneesAcademiques(res.data));
+    Promise.all([axios.get(`${API_URL}/api/roles`), axios.get(`${API_URL}/api/auth/options-inscription`)])
+      .then(([rolesResponse, optionsResponse]) => {
+        setRoles(rolesResponse.data);
+        setOptions(optionsResponse.data);
+      })
+      .catch((error) => alert(messageErreur(error, 'Impossible de charger le formulaire.')));
   }, []);
 
   const handleInputChange = (e) => {
@@ -276,12 +282,10 @@ const RegisterForm = () => {
       switch (roleName.toLowerCase()) {
         case 'etudiant':
           setExtraFields([
-            { name: 'matricule', placeholder: 'Matricule', icon: <FaIdCard /> },
-            { name: 'annee_entree', placeholder: "Année d'entrée", icon: <FaCalendarAlt /> },
+            { name: 'annee_entree', placeholder: "Année d'entrée", type: 'number', icon: <FaCalendarAlt /> },
             { name: 'statut_diplomation', placeholder: 'Statut (optionnel)', icon: <FaGraduationCap /> },
-            // Ajout des champs pour éviter l’erreur 422
-            { name: 'filiere_id', placeholder: 'Filière', type: 'select', options: [] },
-            { name: 'annee_academique_id', placeholder: 'Année académique', type: 'select', options: [] },
+            { name: 'filiere_id', placeholder: 'Filière', type: 'select', options: options.filieres },
+            { name: 'annee_academique_id', placeholder: 'Année académique', type: 'select', options: options.annees_academiques },
           ]);
           break;
         case 'enseignant':
@@ -295,6 +299,7 @@ const RegisterForm = () => {
             { name: 'grade', placeholder: 'Grade', icon: <FaUserTie /> },
             { name: 'specialite', placeholder: 'Spécialité', icon: <FaGraduationCap /> },
             { name: 'departement', placeholder: 'Département', icon: <FaBuilding /> },
+            { name: 'code_invitation', placeholder: "Code d'invitation", type: 'password', icon: <FaKey /> },
           ]);
           break;
         default:
@@ -305,14 +310,21 @@ const RegisterForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (formData.password !== formData.password_confirmation) {
+      alert('Les deux mots de passe sont différents.');
+      return;
+    }
+
+    setLoading(true);
     try {
-      const payload = { ...formData, ...extraData };
-      const res = await axios.post(`${API_URL}/api/auth/register`, payload);
-      alert('Inscription réussie !');
-      console.log(res.data);
+      const res = await axios.post(`${API_URL}/api/auth/register`, { ...formData, ...extraData });
+      alert(res.data.message);
+      navigate('/');
     } catch (err) {
       console.error('Erreur d’inscription :', err.response?.data || err.message);
-      alert('Erreur lors de l’inscription.');
+      alert(messageErreur(err, 'Erreur lors de l’inscription.'));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -395,7 +407,7 @@ const RegisterForm = () => {
               </div>
             </div>
 
-            {extraFields.map(({ icon, placeholder, name, type = 'text', options }, index) =>
+            {extraFields.map(({ icon, placeholder, name, type = 'text', options }) =>
               type === 'select'
                 ? <React.Fragment key={name}>{renderSelect(placeholder, name, options)}</React.Fragment>
                 : <React.Fragment key={name}>{renderInput(icon, placeholder, name, type, extraData[name] ?? '', handleExtraChange)}</React.Fragment>
@@ -403,9 +415,10 @@ const RegisterForm = () => {
 
             <button
               type="submit"
+              disabled={loading}
               className="w-full bg-white text-blue-700 font-semibold py-2 rounded-full hover:bg-blue-100 transition"
             >
-              s’inscrire
+              {loading ? 'Inscription...' : 's’inscrire'}
             </button>
           </form>
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { API_URL } from '../config';
+import { notifier } from '../services/notifications';
 import { FaPlus, FaEdit, FaTrash, FaEye, FaUserPlus, FaChalkboardTeacher, FaSearch, FaArrowLeft, FaArrowRight, FaTimes } from 'react-icons/fa';
 import Sidebar_RA from '../pages/Sidebar_RA';
 import Topbar from '../pages/Topbar';
@@ -13,13 +14,12 @@ const MesClasses = () => {
   const [etudiants, setEtudiants] = useState([]);
   const [enseignants, setEnseignants] = useState([]);
   const [annees, setAnnees] = useState([]);
-  const [notifications, setNotifications] = useState([]);
   const [user, setUser] = useState(null);
   const [salleForm, setSalleForm] = useState({ nom: '', capacite: '', filiere_id: '' });
   const [affectationForm, setAffectationForm] = useState({ etudiant_id: '', enseignant_id: '', annee_academique_id: '' });
   const [editSalleId, setEditSalleId] = useState(null);
   const [modal, setModal] = useState({ isOpen: false, type: '', data: null, salleId: null });
-  const [loading, setLoading] = useState({ salles: true, filieres: true, etudiants: true, enseignants: true, annees: true, user: true, notifications: true });
+  const [loading, setLoading] = useState({ salles: true, filieres: true, etudiants: true, enseignants: true, annees: true, user: true });
   const [error, setError] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -36,20 +36,19 @@ const MesClasses = () => {
         autoClose: 3000,
         style: { backgroundColor: '#E74C3C', color: '#FFFFFF', fontSize: '0.875rem' },
       });
-      setLoading({ salles: false, filieres: false, etudiants: false, enseignants: false, annees: false, user: false, notifications: false });
+      setLoading({ salles: false, filieres: false, etudiants: false, enseignants: false, annees: false, user: false });
       return;
     }
 
     const fetchData = async () => {
       try {
-        const [userResponse, filieresResponse, sallesResponse, etudiantsResponse, enseignantsResponse, anneesResponse, notificationsResponse] = await Promise.all([
+        const [userResponse, filieresResponse, sallesResponse, etudiantsResponse, enseignantsResponse, anneesResponse] = await Promise.all([
           axios.get(`${API_URL}/api/infos`, { headers: { Authorization: `Bearer ${token}` } }),
           axios.get(`${API_URL}/api/showfiliere`, { headers: { Authorization: `Bearer ${token}` } }),
           axios.get(`${API_URL}/api/showclasse`, { headers: { Authorization: `Bearer ${token}` } }),
           axios.get(`${API_URL}/api/etudiants`, { headers: { Authorization: `Bearer ${token}` } }),
           axios.get(`${API_URL}/api/enseignants`, { headers: { Authorization: `Bearer ${token}` } }),
           axios.get(`${API_URL}/api/showyearschool`, { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get(`${API_URL}/api/notifications`, { headers: { Authorization: `Bearer ${token}` } }),
         ]);
 
         setUser(userResponse.data);
@@ -63,7 +62,6 @@ const MesClasses = () => {
         setEnseignants(Array.isArray(enseignantsResponse.data) ? enseignantsResponse.data : []);
         // Extraire le tableau 'data' de la réponse paginée pour les années académiques
         setAnnees(Array.isArray(anneesResponse.data.data) ? anneesResponse.data.data : []);
-        setNotifications(Array.isArray(notificationsResponse.data) ? notificationsResponse.data : []);
       } catch (err) {
         setError('Erreur lors du chargement des données');
         console.error('Fetch error:', err);
@@ -73,7 +71,7 @@ const MesClasses = () => {
           style: { backgroundColor: '#E74C3C', color: '#FFFFFF', fontSize: '0.875rem' },
         });
       } finally {
-        setLoading({ salles: false, filieres: false, etudiants: false, enseignants: false, annees: false, user: false, notifications: false });
+        setLoading({ salles: false, filieres: false, etudiants: false, enseignants: false, annees: false, user: false });
       }
     };
 
@@ -102,24 +100,6 @@ const MesClasses = () => {
     setError('');
   };
 
-  const sendNotification = async (message, token) => {
-    try {
-      const response = await axios.post(
-        `${API_URL}/api/notifications`,
-        { message, is_read: false },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      setNotifications((prev) => [...prev, response.data]);
-    } catch (err) {
-      console.error('Notification send error:', err);
-      toast.error('Erreur lors de l’envoi de la notification', {
-        position: 'top-right',
-        autoClose: 3000,
-        style: { backgroundColor: '#E74C3C', color: '#FFFFFF', fontSize: '0.875rem' },
-      });
-    }
-  };
-
   const handleSalleSubmit = async (e) => {
     e.preventDefault();
     const token = localStorage.getItem('token');
@@ -132,7 +112,7 @@ const MesClasses = () => {
       return;
     }
 
-    const formData = { ...salleForm, responsable_id: user.id };
+    const formData = salleForm;
 
     try {
       let response;
@@ -146,7 +126,7 @@ const MesClasses = () => {
           autoClose: 3000,
           style: { backgroundColor: '#27AE60', color: '#FFFFFF', fontSize: '0.875rem' },
         });
-        await sendNotification(`Classe ${formData.nom} mise à jour`, token);
+        await notifier(`Classe ${formData.nom} mise à jour`);
       } else {
         response = await axios.post(`${API_URL}/api/createclasse`, formData, {
           headers: { Authorization: `Bearer ${token}` },
@@ -157,7 +137,7 @@ const MesClasses = () => {
           autoClose: 3000,
           style: { backgroundColor: '#27AE60', color: '#FFFFFF', fontSize: '0.875rem' },
         });
-        await sendNotification(`Classe ${formData.nom} créée`, token);
+        await notifier(`Classe ${formData.nom} créée`);
       }
       closeModal();
     } catch (err) {
@@ -193,7 +173,7 @@ const MesClasses = () => {
         autoClose: 3000,
         style: { backgroundColor: '#27AE60', color: '#FFFFFF', fontSize: '0.875rem' },
       });
-      await sendNotification(`Classe ${modal.data?.nom} supprimée`, token);
+      await notifier(`Classe ${modal.data?.nom} supprimée`);
       closeModal();
     } catch (err) {
       const errorMsg = err.response?.data?.message || 'Erreur lors de la suppression';
@@ -247,7 +227,7 @@ const MesClasses = () => {
         autoClose: 3000,
         style: { backgroundColor: '#27AE60', color: '#FFFFFF', fontSize: '0.875rem' },
       });
-      await sendNotification(response.data.message, token);
+      await notifier(response.data.message);
       closeModal();
     } catch (err) {
       const errorMsg = err.response?.data?.errors
@@ -352,7 +332,7 @@ const MesClasses = () => {
       <div className="flex min-h-screen bg-gradient-to-b from-[#F7F9FC] to-[#E5E9F0] font-poppins">
         <Sidebar_RA isOpen={isSidebarOpen} toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
         <div className="flex-1 flex flex-col pt-16">
-          <Topbar notifications={notifications} setNotifications={setNotifications} />
+          <Topbar />
           <div className="flex-1 p-4 sm:p-6 md:p-8">
             <motion.h1
               initial={{ opacity: 0, y: -20 }}
@@ -594,7 +574,7 @@ const MesClasses = () => {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.15 }}
-                  className="fixed inset-0 flex items-center justify-center z-50 backdrop-filter backdrop-blur-md bg-gray-900 bg-opacity-20"
+                  className="fixed inset-0 flex items-center justify-center z-50 backdrop-filter backdrop-blur-md bg-gray-900/20"
                 >
                   <motion.div
                     initial={{ scale: 0.95, opacity: 0 }}

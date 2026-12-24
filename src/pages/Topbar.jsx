@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { API_URL } from '../config';
+import { ecouterNotifications } from '../services/notifications';
 import { FaBell, FaBars, FaUserCircle, FaSignOutAlt } from 'react-icons/fa';
 import { NavLink, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { deconnecter } from '../services/session';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -67,11 +69,7 @@ const Topbar = () => {
         setNotifications(Array.isArray(response.data) ? response.data : []);
       } catch (err) {
         console.error('Erreur lors de la récupération des notifications', err);
-        setNotifications([
-          { id: 1, message: 'Nouvelle année académique 2024-2025 créée', date: '2025-07-18', is_read: false },
-          { id: 2, message: 'Présence enregistrée pour Salle 101', date: '2025-07-17', is_read: false },
-          { id: 3, message: 'Nouveau cours ajouté à la filière Informatique', date: '2025-07-16', is_read: false },
-        ]);
+        setNotifications([]);
         toast.error('Erreur lors du chargement des notifications', {
           position: 'top-right',
           autoClose: 3000,
@@ -84,6 +82,8 @@ const Topbar = () => {
 
     fetchUser();
     fetchNotifications();
+
+    return ecouterNotifications((notification) => setNotifications((prev) => [notification, ...prev]));
   }, []);
 
   const markAsRead = async (id) => {
@@ -110,7 +110,7 @@ const Topbar = () => {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
+    deconnecter();
     setUser(null);
     setNotifications([]);
     toast.success('Déconnexion réussie !', {

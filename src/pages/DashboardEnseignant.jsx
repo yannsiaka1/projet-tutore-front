@@ -156,7 +156,7 @@ const DashboardEnseignant = () => {
     {
       icon: <FaBell className="text-[#E74C3C] w-5 h-5" />,
       title: 'Notifications',
-      description: 'Déposez ou mettez à jour votre rapport.',
+      description: 'Consultez vos notifications récentes.',
       buttonText: 'Voir',
       buttonClass: 'bg-[#E74C3C] hover:bg-[#c0392b]',
       to: '/enseignant/notifications',
@@ -172,7 +172,7 @@ const DashboardEnseignant = () => {
           setIsSidebarOpen(!isSidebarOpen);
         }}
       />
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col pt-16">
         <TopbarEnseignant toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
         <main className="flex-1 p-4 sm:p-6 md:p-8 md:pl-16 bg-[#F7F9FC] shadow-inner">
           <h1 className="text-xl sm:text-2xl font-bold text-[#093A5D] mb-6 flex items-center gap-3">

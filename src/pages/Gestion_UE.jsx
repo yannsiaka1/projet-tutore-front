@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { API_URL } from '../config';
 import { FaPlus, FaEdit, FaTrash, FaTimes, FaSearch, FaBook } from 'react-icons/fa';
 import Sidebar_RA from '../pages/Sidebar_RA';
 import Topbar from '../pages/Topbar';
@@ -14,10 +15,9 @@ const Gestion_UE = () => {
   const [matiereForm, setMatiereForm] = useState({ nom: '', code: '', ue_id: '', credits: '' });
   const [editUeId, setEditUeId] = useState(null);
   const [editMatiereId, setEditMatiereId] = useState(null);
-  const [loading, setLoading] = useState({ ues: true, matieres: true, filieres: true, user: true });
+  const [loading, setLoading] = useState({ ues: true, matieres: true, filieres: true });
   const [error, setError] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [user, setUser] = useState(null);
   const [modal, setModal] = useState({ isOpen: false, type: '', data: null });
   const [searchUeQuery, setSearchUeQuery] = useState('');
   const [searchMatiereQuery, setSearchMatiereQuery] = useState('');
@@ -39,27 +39,23 @@ const Gestion_UE = () => {
         autoClose: 3000,
         style: { backgroundColor: '#E74C3C', color: '#FFFFFF' },
       });
-      setLoading({ ues: false, matieres: false, filieres: false, user: false });
+      setLoading({ ues: false, matieres: false, filieres: false });
       return;
     }
 
     const fetchData = async () => {
       try {
-        const [userResponse, filieresResponse, uesResponse, matieresResponse] = await Promise.all([
-          axios.get('http://127.0.0.1:8000/api/infos', {
+        const [filieresResponse, uesResponse, matieresResponse] = await Promise.all([
+          axios.get(`${API_URL}/api/showfiliere`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
-          axios.get('http://127.0.0.1:8000/api/showfiliere', {
+          axios.get(`${API_URL}/api/showUE`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
-          axios.get('http://127.0.0.1:8000/api/showUE', {
-            headers: { Authorization: `Bearer ${token}` },
-          }),
-          axios.get('http://127.0.0.1:8000/api/showmatiere', {
+          axios.get(`${API_URL}/api/showmatiere`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
         ]);
-        setUser(userResponse.data);
         setFilieres(Array.isArray(filieresResponse.data) ? filieresResponse.data : []);
         setUes(Array.isArray(uesResponse.data) ? uesResponse.data : []);
         setMatieres(Array.isArray(matieresResponse.data) ? matieresResponse.data : []);
@@ -72,7 +68,7 @@ const Gestion_UE = () => {
           style: { backgroundColor: '#E74C3C', color: '#FFFFFF' },
         });
       } finally {
-        setLoading({ ues: false, matieres: false, filieres: false, user: false });
+        setLoading({ ues: false, matieres: false, filieres: false });
       }
     };
 
@@ -131,7 +127,7 @@ const Gestion_UE = () => {
     try {
       let response;
       if (editUeId) {
-        response = await axios.put(`http://127.0.0.1:8000/api/updateUE/${editUeId}`, ueForm, {
+        response = await axios.put(`${API_URL}/api/updateUE/${editUeId}`, ueForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setUes(ues.map((u) => (u.id === editUeId ? response.data.ue : u)));
@@ -141,7 +137,7 @@ const Gestion_UE = () => {
           style: { backgroundColor: '#27AE60', color: '#FFFFFF' },
         });
       } else {
-        response = await axios.post('http://127.0.0.1:8000/api/createUE', ueForm, {
+        response = await axios.post(`${API_URL}/api/createUE`, ueForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setUes([...ues, response.data.ue]);
@@ -180,7 +176,7 @@ const Gestion_UE = () => {
     try {
       let response;
       if (editMatiereId) {
-        response = await axios.put(`http://127.0.0.1:8000/api/updatematiere/${editMatiereId}`, matiereForm, {
+        response = await axios.put(`${API_URL}/api/updatematiere/${editMatiereId}`, matiereForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setMatieres(matieres.map((m) => (m.id === editMatiereId ? response.data.matiere : m)));
@@ -190,7 +186,7 @@ const Gestion_UE = () => {
           style: { backgroundColor: '#27AE60', color: '#FFFFFF' },
         });
       } else {
-        response = await axios.post('http://127.0.0.1:8000/api/creatematiere', matiereForm, {
+        response = await axios.post(`${API_URL}/api/creatematiere`, matiereForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setMatieres([...matieres, response.data.matiere]);
@@ -226,7 +222,7 @@ const Gestion_UE = () => {
       return;
     }
     try {
-      await axios.delete(`http://127.0.0.1:8000/api/deleteUE/${modal.data?.id}`, {
+      await axios.delete(`${API_URL}/api/deleteUE/${modal.data?.id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setUes(ues.filter((u) => u.id !== modal.data?.id));
@@ -259,7 +255,7 @@ const Gestion_UE = () => {
       return;
     }
     try {
-      await axios.delete(`http://127.0.0.1:8000/api/deletematiere/${modal.data?.id}`, {
+      await axios.delete(`${API_URL}/api/deletematiere/${modal.data?.id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setMatieres(matieres.filter((m) => m.id !== modal.data?.id));
@@ -306,8 +302,8 @@ const Gestion_UE = () => {
   });
 
   const sortedMatieres = [...filteredMatieres].sort((a, b) => {
-    let valA = sortMatiereBy === 'uniteEnseignement' ? (a.uniteEnseignement?.nom || '') : (a[sortMatiereBy] || '');
-    let valB = sortMatiereBy === 'uniteEnseignement' ? (b.uniteEnseignement?.nom || '') : (b[sortMatiereBy] || '');
+    let valA = sortMatiereBy === 'unite_enseignement' ? (a.unite_enseignement?.nom || '') : (a[sortMatiereBy] || '');
+    let valB = sortMatiereBy === 'unite_enseignement' ? (b.unite_enseignement?.nom || '') : (b[sortMatiereBy] || '');
     if (typeof valA === 'string' && typeof valB === 'string') {
       valA = valA.toLowerCase();
       valB = valB.toLowerCase();
@@ -397,12 +393,12 @@ const Gestion_UE = () => {
                 transition={{ duration: 0.3 }}
                 className="bg-white/95 backdrop-blur-md rounded-xl shadow-xl p-6 ue-card"
               >
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-between gap-4 mb-6">
                   <div className="flex items-center gap-3">
                     <FaBook className="text-[#093A5D] w-6 h-6" />
                     <h2 className="text-xl font-semibold text-[#093A5D]">Unités d’Enseignement</h2>
                   </div>
-                  <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
                     <div className="relative">
                       <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#093A5D]/50" />
                       <input
@@ -517,12 +513,12 @@ const Gestion_UE = () => {
                 transition={{ duration: 0.3 }}
                 className="bg-white/95 backdrop-blur-md rounded-xl shadow-xl p-6 ue-card"
               >
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-between gap-4 mb-6">
                   <div className="flex items-center gap-3">
                     <FaBook className="text-[#093A5D] w-6 h-6" />
                     <h2 className="text-xl font-semibold text-[#093A5D]">Matières</h2>
                   </div>
-                  <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
                     <div className="relative">
                       <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#093A5D]/50" />
                       <input
@@ -566,8 +562,8 @@ const Gestion_UE = () => {
                             </button>
                           </th>
                           <th className="p-3 text-left">
-                            <button onClick={() => toggleMatiereSort('uniteEnseignement')} className="flex items-center gap-2">
-                              UE {sortMatiereBy === 'uniteEnseignement' && (sortMatiereOrder === 'asc' ? '↑' : '↓')}
+                            <button onClick={() => toggleMatiereSort('unite_enseignement')} className="flex items-center gap-2">
+                              UE {sortMatiereBy === 'unite_enseignement' && (sortMatiereOrder === 'asc' ? '↑' : '↓')}
                             </button>
                           </th>
                           <th className="p-3 text-left">
@@ -589,7 +585,7 @@ const Gestion_UE = () => {
                           >
                             <td className="p-3">{matiere.nom}</td>
                             <td className="p-3">{matiere.code}</td>
-                            <td className="p-3">{matiere.uniteEnseignement?.nom || 'N/A'}</td>
+                            <td className="p-3">{matiere.unite_enseignement?.nom || 'N/A'}</td>
                             <td className="p-3">{matiere.credits}</td>
                             <td className="p-3 flex gap-3">
                               <button
@@ -645,7 +641,7 @@ const Gestion_UE = () => {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.2 }}
-                  className="fixed inset-0 flex items-center justify-center z-50 backdrop-filter backdrop-blur-md bg-gray-900 bg-opacity-20"
+                  className="fixed inset-0 flex items-center justify-center z-50 backdrop-filter backdrop-blur-md bg-gray-900/20"
                 >
                   <motion.div
                     initial={{ scale: 0.95, opacity: 0 }}

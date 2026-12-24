@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
+import { messageErreur } from '../services/erreurs';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import { FaFileUpload, FaSpinner, FaCheckCircle, FaExclamationTriangle } from 'react-icons/fa';
-import SidebarEnseignant from './SidebarEnseignant';
-import TopbarEnseignant from './TopbarEnseignant';
+import Sidebar_RA from './Sidebar_RA';
+import Topbar from './Topbar';
 
 const UploadDocumentEnseignants = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -40,21 +42,22 @@ const UploadDocumentEnseignants = () => {
     const fetchData = async () => {
       try {
         const [anneesResponse, matieresResponse, sallesResponse] = await Promise.all([
-          axios.get('http://127.0.0.1:8000/api/showyearschool', {
+          axios.get(`${API_URL}/api/showyearschool`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
-          axios.get('http://127.0.0.1:8000/api/showmatiere', {
+          axios.get(`${API_URL}/api/showmatiere`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
-          axios.get('http://127.0.0.1:8000/api/showclasse', {
+          axios.get(`${API_URL}/api/showclasse`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
         ]);
 
-        setAnneesAcademiques(anneesResponse.data);
+        setAnneesAcademiques(Array.isArray(anneesResponse.data.data) ? anneesResponse.data.data : []);
         setMatieres(matieresResponse.data);
         setSalles(sallesResponse.data);
       } catch (err) {
+        console.error('Fetch error:', err);
         setError('Erreur lors du chargement des données');
         toast.error(
           <div className="flex items-center gap-2">
@@ -115,7 +118,7 @@ const UploadDocumentEnseignants = () => {
     });
 
     try {
-      const response = await axios.post('http://127.0.0.1:8000/api/documents/enseignants', form, {
+      await axios.post(`${API_URL}/api/documents/enseignants`, form, {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'multipart/form-data',
@@ -140,28 +143,9 @@ const UploadDocumentEnseignants = () => {
         salle_ids: [],
         raison: '',
       });
+      e.target.reset();
     } catch (error) {
-      let errorMessage = 'Erreur lors du téléversement du document';
-      if (error.response) {
-        switch (error.response.status) {
-          case 401:
-            errorMessage = 'Utilisateur non authentifié';
-            break;
-          case 403:
-            errorMessage = error.response.data.message || 'Action non autorisée';
-            break;
-          case 422:
-            errorMessage = Object.values(error.response.data.errors).flat().join(', ');
-            break;
-          case 500:
-            errorMessage = error.response.data.error || 'Erreur serveur interne';
-            break;
-          default:
-            errorMessage = 'Erreur inconnue';
-        }
-      } else {
-        errorMessage = error.message || 'Erreur réseau';
-      }
+      const errorMessage = messageErreur(error, 'Erreur lors du téléversement du document');
       setError(errorMessage);
       toast.error(
         <div className="flex items-center gap-2">
@@ -254,13 +238,13 @@ const UploadDocumentEnseignants = () => {
           }
         `}
       </style>
-      <SidebarEnseignant
+      <Sidebar_RA
         isOpen={isSidebarOpen}
         toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
       />
-      <div className="flex-1 flex flex-col">
-        <TopbarEnseignant toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
-        <main className="flex-1 p-4 sm:p-6 md:p-8 md:pl-56 bg-[#F7F9FC]">
+      <div className="flex-1 flex flex-col pt-16">
+        <Topbar />
+        <main className="flex-1 p-4 sm:p-6 md:p-8 bg-[#F7F9FC]">
           <h1 className="text-xl sm:text-2xl font-bold text-[#093A5D] mb-6 flex items-center gap-2">
             <FaFileUpload className="w-6 h-6" />
             Téléverser un document pour les enseignants
@@ -279,6 +263,7 @@ const UploadDocumentEnseignants = () => {
                 onChange={handleInputChange}
                 className="input-field"
                 placeholder=" "
+                required
                 aria-label="Nom du document"
               />
               <label>Nom du document</label>
@@ -304,6 +289,7 @@ const UploadDocumentEnseignants = () => {
                 onChange={handleFileChange}
                 className="input-field"
                 accept=".pdf,.doc,.docx"
+                required
                 aria-label="Fichier du document"
               />
               <label>Fichier (PDF, DOC, DOCX)</label>
@@ -314,6 +300,7 @@ const UploadDocumentEnseignants = () => {
                 value={formData.annee_academique_id}
                 onChange={handleInputChange}
                 className="input-field"
+                required
                 aria-label="Année académique"
               >
                 <option value="">Sélectionner une année académique</option>

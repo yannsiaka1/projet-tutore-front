@@ -291,9 +291,12 @@
 // export default TopbarEnseignant;
 
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
+import { ecouterNotifications } from '../services/notifications';
 import { FaBell, FaBars, FaUserCircle, FaSignOutAlt } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { deconnecter } from '../services/session';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -322,7 +325,7 @@ const TopbarEnseignant = ({ toggleSidebar }) => {
 
     const fetchUser = async () => {
       try {
-        const response = await axios.get('http://127.0.0.1:8000/api/infos', {
+        const response = await axios.get(`${API_URL}/api/infos`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (response.data.role !== 'enseignant') {
@@ -337,23 +340,18 @@ const TopbarEnseignant = ({ toggleSidebar }) => {
           autoClose: 3000,
           style: { backgroundColor: '#E53E3E', color: '#FFFFFF', fontSize: '0.875rem' },
         });
-        navigate('/');
       }
     };
 
     const fetchNotifications = async () => {
       try {
-        const response = await axios.get('http://127.0.0.1:8000/api/notifications', {
+        const response = await axios.get(`${API_URL}/api/notifications`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setNotifications(Array.isArray(response.data) ? response.data : []);
       } catch (err) {
         console.error('Erreur lors de la récupération des notifications:', err);
-        setNotifications([
-          { id: 1, message: 'Nouveau cours téléversé', date: '2025-07-28', is_read: false },
-          { id: 2, message: 'Appel à valider pour Salle 101', date: '2025-07-27', is_read: false },
-          { id: 3, message: 'Note saisie pour Matière X', date: '2025-07-26', is_read: true },
-        ]);
+        setNotifications([]);
         toast.error('Erreur lors du chargement des notifications', {
           position: 'top-right',
           autoClose: 3000,
@@ -366,13 +364,15 @@ const TopbarEnseignant = ({ toggleSidebar }) => {
 
     fetchUser();
     fetchNotifications();
+
+    return ecouterNotifications((notification) => setNotifications((prev) => [notification, ...prev]));
   }, [navigate]);
 
   const markAsRead = async (id) => {
     const token = localStorage.getItem('token');
     if (!token) return;
     try {
-      await axios.post(`http://127.0.0.1:8000/api/notifications/${id}/read`, {}, {
+      await axios.post(`${API_URL}/api/notifications/${id}/read`, {}, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
@@ -393,7 +393,7 @@ const TopbarEnseignant = ({ toggleSidebar }) => {
 
   const handleLogout = () => {
     try {
-      localStorage.removeItem('token');
+      deconnecter();
       setUser(null);
       setNotifications([]);
       toast.success('Déconnexion réussie !', {

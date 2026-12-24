@@ -1,4 +1,5 @@
 import React, { useState, useEffect, Component, useRef } from 'react';
+import { API_URL } from '../config';
 import { FaBook, FaSearch, FaInfoCircle, FaEdit, FaTimes, FaFileExcel } from 'react-icons/fa';
 import Sidebar_RA from '../pages/Sidebar_RA';
 import Topbar from '../pages/Topbar';
@@ -37,8 +38,6 @@ const Presence_RA = () => {
   const [loading, setLoading] = useState({ presences: true, salles: true });
   const [error, setError] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [notifications, setNotifications] = useState([]);
-  const [user, setUser] = useState(null);
   const [selectedPresence, setSelectedPresence] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editPresence, setEditPresence] = useState(null);
@@ -60,17 +59,15 @@ const Presence_RA = () => {
 
     const fetchData = async () => {
       try {
-        const [userResponse, sallesResponse, presencesResponse] = await Promise.all([
-          axios.get('http://127.0.0.1:8000/api/infos', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/showclasse', { headers: { Authorization: `Bearer ${token}` } }),
+        const [sallesResponse, presencesResponse] = await Promise.all([
+          axios.get(`${API_URL}/api/showclasse`, { headers: { Authorization: `Bearer ${token}` } }),
           selectedSalle
-            ? axios.get(`http://127.0.0.1:8000/api/presences/salle/${selectedSalle}`, {
+            ? axios.get(`${API_URL}/api/presences/salle/${selectedSalle}`, {
                 headers: { Authorization: `Bearer ${token}` },
               })
             : Promise.resolve({ data: [] }),
         ]);
 
-        setUser(userResponse.data);
         setSalles(Array.isArray(sallesResponse.data) ? sallesResponse.data : []);
         setPresences(Array.isArray(presencesResponse.data) ? presencesResponse.data : []);
 
@@ -121,7 +118,7 @@ const Presence_RA = () => {
       const coursLabel = presence.appel?.cours
         ? `${presence.appel.cours.matiere?.nom || 'N/A'} - ${presence.appel.cours.salle?.nom || 'N/A'} (${
             presence.appel.cours.semestre?.libelle || 'N/A'
-          }, ${presence.appel.cours.anneeAcademique?.annee || 'N/A'})`
+          }, ${presence.appel.cours.annee_academique?.annee || 'N/A'})`
         : 'Cours non trouvé';
       if (!grouped[coursId]) {
         grouped[coursId] = { label: coursLabel, presences: [] };
@@ -145,8 +142,8 @@ const Presence_RA = () => {
   const handleUpdatePresence = async () => {
     const token = localStorage.getItem('token');
     try {
-      const response = await axios.put(
-        `http://127.0.0.1:8000/api/presences/${editPresence.id}`,
+      await axios.put(
+        `${API_URL}/api/presences/${editPresence.id}`,
         { etat: editEtat, remarque: editRemarque },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -210,7 +207,7 @@ const Presence_RA = () => {
           cours: presence.appel?.cours?.matiere?.nom || 'N/A',
           salle: presence.appel?.cours?.salle?.nom || 'N/A',
           semestre: presence.appel?.cours?.semestre?.libelle || 'N/A',
-          annee: presence.appel?.cours?.anneeAcademique?.annee || 'N/A',
+          annee: presence.appel?.cours?.annee_academique?.annee || 'N/A',
           date: presence.date_heure
             ? new Date(presence.date_heure).toLocaleDateString('fr-FR', {
                 day: '2-digit',
@@ -352,7 +349,7 @@ const Presence_RA = () => {
       <div className="flex min-h-screen bg-gradient-to-b from-[#F7F9FC] to-[#E5E9F0] font-poppins">
         <Sidebar_RA isOpen={isSidebarOpen} toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
         <div className="flex-1 flex flex-col pt-16">
-          <Topbar user={user} setNotifications={setNotifications} toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
+          <Topbar />
           <div className="flex-1 p-4 sm:p-6 md:p-8">
             <motion.h1
               initial={{ opacity: 0, y: -20 }}
@@ -494,7 +491,7 @@ const Presence_RA = () => {
                                   {presence.appel?.cours
                                     ? `${presence.appel.cours.matiere?.nom || 'N/A'} - ${presence.appel.cours.salle?.nom || 'N/A'} (${
                                         presence.appel.cours.semestre?.libelle || 'N/A'
-                                      }, ${presence.appel.cours.anneeAcademique?.annee || 'N/A'})`
+                                      }, ${presence.appel.cours.annee_academique?.annee || 'N/A'})`
                                     : 'Cours non trouvé'}
                                 </td>
                                 <td className="p-2 sm:p-3 hidden md:table-cell">
@@ -541,7 +538,7 @@ const Presence_RA = () => {
                                 {presence.appel?.cours
                                   ? `${presence.appel.cours.matiere?.nom || 'N/A'} - ${presence.appel.cours.salle?.nom || 'N/A'} (${
                                       presence.appel.cours.semestre?.libelle || 'N/A'
-                                    }, ${presence.appel.cours.anneeAcademique?.annee || 'N/A'})`
+                                    }, ${presence.appel.cours.annee_academique?.annee || 'N/A'})`
                                   : 'Cours non trouvé'}
                               </div>
                               <div>
@@ -614,7 +611,7 @@ const Presence_RA = () => {
                 </p>
                 <p>
                   <span className="font-semibold">Année Académique:</span>{' '}
-                  {selectedPresence.appel?.cours?.anneeAcademique?.annee || 'N/A'}
+                  {selectedPresence.appel?.cours?.annee_academique?.annee || 'N/A'}
                 </p>
                 <p>
                   <span className="font-semibold">Date:</span>{' '}

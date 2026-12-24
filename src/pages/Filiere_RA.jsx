@@ -188,6 +188,7 @@
 // export default Filiere_RA;
 
 import React, { useState, useEffect, useRef } from 'react';
+import { API_URL } from '../config';
 import { FaPlus, FaEdit, FaTrash, FaTimes, FaSearch } from 'react-icons/fa';
 import Sidebar_RA from '../pages/Sidebar_RA';
 import Topbar from '../pages/Topbar';
@@ -199,10 +200,9 @@ const Filiere_RA = () => {
   const [filieres, setFilieres] = useState([]);
   const [filiereForm, setFiliereForm] = useState({ nom: '', code: '', niveau: '' });
   const [editFiliereId, setEditFiliereId] = useState(null);
-  const [loading, setLoading] = useState({ filieres: true, user: true });
+  const [loading, setLoading] = useState({ filieres: true });
   const [error, setError] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [user, setUser] = useState(null);
   const [modal, setModal] = useState({ isOpen: false, type: '', data: null });
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('nom');
@@ -219,21 +219,17 @@ const Filiere_RA = () => {
         autoClose: 3000,
         style: { backgroundColor: '#E74C3C', color: '#FFFFFF' },
       });
-      setLoading({ filieres: false, user: false });
+      setLoading({ filieres: false });
       return;
     }
 
     const fetchData = async () => {
       try {
-        const [userResponse, filieresResponse] = await Promise.all([
-          axios.get('http://127.0.0.1:8000/api/infos', {
-            headers: { Authorization: `Bearer ${token}` },
-          }),
-          axios.get('http://127.0.0.1:8000/api/showfiliere', {
+        const [filieresResponse] = await Promise.all([
+          axios.get(`${API_URL}/api/showfiliere`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
         ]);
-        setUser(userResponse.data);
         setFilieres(Array.isArray(filieresResponse.data) ? filieresResponse.data : []);
       } catch (err) {
         setError('Erreur lors du chargement des données');
@@ -244,7 +240,7 @@ const Filiere_RA = () => {
           style: { backgroundColor: '#E74C3C', color: '#FFFFFF' },
         });
       } finally {
-        setLoading({ filieres: false, user: false });
+        setLoading({ filieres: false });
       }
     };
 
@@ -271,7 +267,7 @@ const Filiere_RA = () => {
     try {
       let response;
       if (editFiliereId) {
-        response = await axios.put(`http://127.0.0.1:8000/api/updatefiliere/${editFiliereId}`, filiereForm, {
+        response = await axios.put(`${API_URL}/api/updatefiliere/${editFiliereId}`, filiereForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setFilieres(filieres.map((f) => (f.id === editFiliereId ? response.data.filiere : f)));
@@ -281,7 +277,7 @@ const Filiere_RA = () => {
           style: { backgroundColor: '#27AE60', color: '#FFFFFF' },
         });
       } else {
-        response = await axios.post('http://127.0.0.1:8000/api/createfiliere', filiereForm, {
+        response = await axios.post(`${API_URL}/api/createfiliere`, filiereForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setFilieres([...filieres, response.data.filiere]);
@@ -317,7 +313,7 @@ const Filiere_RA = () => {
       return;
     }
     try {
-      await axios.delete(`http://127.0.0.1:8000/api/deletefiliere/${modal.data?.id}`, {
+      await axios.delete(`${API_URL}/api/deletefiliere/${modal.data?.id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setFilieres(filieres.filter((f) => f.id !== modal.data?.id));
@@ -563,7 +559,7 @@ const Filiere_RA = () => {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
-                className="fixed inset-0 flex items-center justify-center z-50 backdrop-filter backdrop-blur-md bg-gray-900 bg-opacity-20"
+                className="fixed inset-0 flex items-center justify-center z-50 backdrop-filter backdrop-blur-md bg-gray-900/20"
               >
                 <motion.div
                   initial={{ scale: 0.95, opacity: 0 }}

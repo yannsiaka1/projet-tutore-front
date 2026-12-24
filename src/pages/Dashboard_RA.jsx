@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
 import { FaChalkboardTeacher, FaUsers, FaCalendar, FaUser, FaDownload, FaSearch, FaTimes } from 'react-icons/fa';
 import Sidebar_RA from '../pages/Sidebar_RA';
 import Topbar from '../pages/Topbar';
@@ -11,11 +12,10 @@ const Dashboard_RA = () => {
   const [classes, setClasses] = useState([]);
   const [etudiants, setEtudiants] = useState([]);
   const [annee, setAnnee] = useState(null);
-  const [notifications, setNotifications] = useState([]);
   const [selectedClasse, setSelectedClasse] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [loading, setLoading] = useState({ user: true, classes: true, etudiants: true, annee: true, notifications: true });
+  const [loading, setLoading] = useState({ user: true, classes: true, etudiants: true, annee: true });
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -25,18 +25,17 @@ const Dashboard_RA = () => {
         autoClose: 3000,
         style: { backgroundColor: '#E74C3C', color: '#FFFFFF', fontSize: '0.875rem' },
       });
-      setLoading({ user: false, classes: false, etudiants: false, annee: false, notifications: false });
+      setLoading({ user: false, classes: false, etudiants: false, annee: false });
       return;
     }
 
     const fetchData = async () => {
       try {
-        const [userResponse, classesResponse, etudiantsResponse, anneeResponse, notificationsResponse] = await Promise.all([
-          axios.get('http://127.0.0.1:8000/api/infos', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/showclasse', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/etudiants', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/showyearschool', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/notifications', { headers: { Authorization: `Bearer ${token}` } }),
+        const [userResponse, classesResponse, etudiantsResponse, anneeResponse] = await Promise.all([
+          axios.get(`${API_URL}/api/infos`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/showclasse`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/etudiants`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/showyearschool`, { headers: { Authorization: `Bearer ${token}` } }),
         ]);
 
         setUser(userResponse.data);
@@ -44,8 +43,9 @@ const Dashboard_RA = () => {
           (classe) => classe.responsable?.enseignant?.utilisateur?.id === userResponse.data.id
         ) : []);
         setEtudiants(Array.isArray(etudiantsResponse.data) ? etudiantsResponse.data : []);
-        setAnnee(Array.isArray(anneeResponse.data.data) ? anneeResponse.data.data[0] : null);
-        setNotifications(Array.isArray(notificationsResponse.data) ? notificationsResponse.data : []);
+        const annees = Array.isArray(anneeResponse.data.data) ? anneeResponse.data.data : [];
+        const aujourdhui = new Date().toISOString().slice(0, 10);
+        setAnnee(annees.find((a) => a.date_debut <= aujourdhui && aujourdhui <= a.date_fin) ?? annees[0] ?? null);
       } catch (err) {
         console.error('Fetch error:', err);
         toast.error('Erreur lors du chargement des données', {
@@ -54,7 +54,7 @@ const Dashboard_RA = () => {
           style: { backgroundColor: '#E74C3C', color: '#FFFFFF', fontSize: '0.875rem' },
         });
       } finally {
-        setLoading({ user: false, classes: false, etudiants: false, annee: false, notifications: false });
+        setLoading({ user: false, classes: false, etudiants: false, annee: false });
       }
     };
 
@@ -66,7 +66,7 @@ const Dashboard_RA = () => {
         `${etudiant.utilisateur?.nom} ${etudiant.utilisateur?.prenom}`.toLowerCase().includes(searchQuery.toLowerCase())
       )
     : etudiants.filter((etudiant) =>
-        etudiant.classe?.id === parseInt(selectedClasse) &&
+        etudiant.salles?.some((salle) => salle.id === parseInt(selectedClasse)) &&
         `${etudiant.utilisateur?.nom} ${etudiant.utilisateur?.prenom}`.toLowerCase().includes(searchQuery.toLowerCase())
       );
 
@@ -79,7 +79,7 @@ const Dashboard_RA = () => {
         }))
       : filteredEtudiants.map((etudiant) => ({
           nom: `${etudiant.utilisateur?.nom} ${etudiant.utilisateur?.prenom}`,
-          classe: etudiant.classe?.nom || 'N/A',
+          classe: etudiant.salles?.map((salle) => salle.nom).join(' / ') || 'N/A',
         }));
 
     const csv = selectedClasse === 'all'
@@ -164,7 +164,7 @@ const Dashboard_RA = () => {
     </motion.div>
   );
 
-  const StudentList = ({ etudiants, selectedClasse }) => (
+  const StudentList = ({ selectedClasse }) => (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
@@ -213,7 +213,7 @@ const Dashboard_RA = () => {
                   className="border-b border-gray-200 hover:bg-[#093A5D]/5"
                 >
                   <td className="p-3">{etudiant.utilisateur?.nom} {etudiant.utilisateur?.prenom}</td>
-                  <td className="p-3">{etudiant.classe?.nom || 'N/A'}</td>
+                  <td className="p-3">{etudiant.salles?.map((salle) => salle.nom).join(' / ') || 'N/A'}</td>
                 </motion.tr>
               ))}
             </tbody>
@@ -287,7 +287,7 @@ const Dashboard_RA = () => {
       <div className="flex min-h-screen bg-gradient-to-b from-[#F7F9FC] to-[#E5E9F0] font-poppins">
         <Sidebar_RA isOpen={isSidebarOpen} toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
         <div className="flex-1 flex flex-col pt-16">
-          <Topbar notifications={notifications} setNotifications={setNotifications} />
+          <Topbar />
           <div className="flex-1 p-4 sm:p-6 md:p-8">
             <motion.h1
               initial={{ opacity: 0, y: -20 }}

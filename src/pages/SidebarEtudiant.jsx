@@ -1,5 +1,6 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
+import { deconnecter } from '../services/session';
 import { toast } from 'react-toastify';
 import { FaBook, FaChartLine, FaFileAlt, FaEnvelopeOpenText, FaGraduationCap, FaBell, FaSignOutAlt } from 'react-icons/fa';
 
@@ -8,7 +9,7 @@ const SidebarEtudiant = ({ isOpen, toggleSidebar }) => {
 
   const handleLogout = () => {
     try {
-      localStorage.removeItem('token');
+      deconnecter();
       toast.success('Déconnexion réussie !', {
         position: 'top-right',
         autoClose: 3000,

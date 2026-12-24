@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
+import { notifier } from '../services/notifications';
 import { FaPlus, FaEdit, FaTrash, FaTimes, FaSearch, FaArrowLeft, FaArrowRight, FaBook } from 'react-icons/fa';
 import Sidebar_RA from '../pages/Sidebar_RA';
 import Topbar from '../pages/Topbar';
@@ -12,11 +14,9 @@ const Classe_RA = () => {
   const [enseignants, setEnseignants] = useState([]);
   const [salles, setSalles] = useState([]);
   const [semestres, setSemestres] = useState([]);
-  const [annees, setAnnees] = useState([]);
-  const [notifications, setNotifications] = useState([]);
   const [coursForm, setCoursForm] = useState({ matiere_id: '', enseignant_id: '', salle_id: '', semestre_id: '', annee_academique_id: '' });
   const [editCoursId, setEditCoursId] = useState(null);
-  const [loading, setLoading] = useState({ cours: true, matieres: true, enseignants: true, salles: true, semestres: true, annees: true, notifications: true });
+  const [loading, setLoading] = useState({ cours: true, matieres: true, enseignants: true, salles: true, semestres: true });
   const [error, setError] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [modal, setModal] = useState({ isOpen: false, type: '', data: null });
@@ -34,20 +34,18 @@ const Classe_RA = () => {
         autoClose: 3000,
         style: { backgroundColor: '#E74C3C', color: '#FFFFFF', fontSize: '0.875rem' },
       });
-      setLoading({ cours: false, matieres: false, enseignants: false, salles: false, semestres: false, annees: false, notifications: false });
+      setLoading({ cours: false, matieres: false, enseignants: false, salles: false, semestres: false });
       return;
     }
 
     const fetchData = async () => {
       try {
-        const [coursResponse, matieresResponse, enseignantsResponse, sallesResponse, semestresResponse, anneesResponse, notificationsResponse] = await Promise.all([
-          axios.get('http://127.0.0.1:8000/api/cours', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/showmatiere', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/enseignants', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/showclasse', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/showsemestre', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/showyearschool', { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get('http://127.0.0.1:8000/api/notifications', { headers: { Authorization: `Bearer ${token}` } }),
+        const [coursResponse, matieresResponse, enseignantsResponse, sallesResponse, semestresResponse] = await Promise.all([
+          axios.get(`${API_URL}/api/cours`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/showmatiere`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/enseignants`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/showclasse`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${API_URL}/api/showsemestre`, { headers: { Authorization: `Bearer ${token}` } }),
         ]);
 
         setCours(Array.isArray(coursResponse.data) ? coursResponse.data : []);
@@ -55,8 +53,6 @@ const Classe_RA = () => {
         setEnseignants(Array.isArray(enseignantsResponse.data) ? enseignantsResponse.data : []);
         setSalles(Array.isArray(sallesResponse.data) ? sallesResponse.data : []);
         setSemestres(Array.isArray(semestresResponse.data.data) ? semestresResponse.data.data : []);
-        setAnnees(Array.isArray(anneesResponse.data.data) ? anneesResponse.data.data : []);
-        setNotifications(Array.isArray(notificationsResponse.data) ? notificationsResponse.data : []);
       } catch (err) {
         setError('Erreur lors du chargement des données');
         console.error('Fetch error:', err);
@@ -66,24 +62,18 @@ const Classe_RA = () => {
           style: { backgroundColor: '#E74C3C', color: '#FFFFFF', fontSize: '0.875rem' },
         });
       } finally {
-        setLoading({ cours: false, matieres: false, enseignants: false, salles: false, semestres: false, annees: false, notifications: false });
+        setLoading({ cours: false, matieres: false, enseignants: false, salles: false, semestres: false });
       }
     };
 
     fetchData();
   }, []);
 
-  // Automatically set annee_academique_id when matiere_id changes
-  useEffect(() => {
-    if (coursForm.matiere_id) {
-      const selectedMatiere = matieres.find((m) => m.id === parseInt(coursForm.matiere_id));
-      if (selectedMatiere && selectedMatiere.uniteEnseignement?.annee_academique_id) {
-        setCoursForm((prev) => ({ ...prev, annee_academique_id: selectedMatiere.uniteEnseignement.annee_academique_id }));
-      } else {
-        setCoursForm((prev) => ({ ...prev, annee_academique_id: '' }));
-      }
-    }
-  }, [coursForm.matiere_id, matieres]);
+  // Un semestre appartient à une seule année académique : elle s'en déduit.
+  const choisirSemestre = (semestreId) => {
+    const semestre = semestres.find((s) => s.id === parseInt(semestreId));
+    setCoursForm((prev) => ({ ...prev, semestre_id: semestreId, annee_academique_id: semestre?.annee_academique_id ?? '' }));
+  };
 
   const openModal = (type, data = null) => {
     if (type === 'cours' && data) {
@@ -110,24 +100,6 @@ const Classe_RA = () => {
     setError('');
   };
 
-  const sendNotification = async (message, token) => {
-    try {
-      const response = await axios.post(
-        'http://127.0.0.1:8000/api/notifications',
-        { message, is_read: false },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      setNotifications((prev) => [...prev, response.data]);
-    } catch (err) {
-      console.error('Notification send error:', err);
-      toast.error('Erreur lors de l’envoi de la notification', {
-        position: 'top-right',
-        autoClose: 3000,
-        style: { backgroundColor: '#E74C3C', color: '#FFFFFF', fontSize: '0.875rem' },
-      });
-    }
-  };
-
   const handleCoursSubmit = async (e) => {
     e.preventDefault();
     const token = localStorage.getItem('token');
@@ -143,7 +115,7 @@ const Classe_RA = () => {
     try {
       let response;
       if (editCoursId) {
-        response = await axios.put(`http://127.0.0.1:8000/api/cours/${editCoursId}`, coursForm, {
+        response = await axios.put(`${API_URL}/api/cours/${editCoursId}`, coursForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setCours(cours.map((c) => (c.id === editCoursId ? response.data.cours : c)));
@@ -152,9 +124,9 @@ const Classe_RA = () => {
           autoClose: 3000,
           style: { backgroundColor: '#27AE60', color: '#FFFFFF', fontSize: '0.875rem' },
         });
-        await sendNotification(`Cours mis à jour`, token);
+        await notifier(`Cours mis à jour`);
       } else {
-        response = await axios.post('http://127.0.0.1:8000/api/cours', coursForm, {
+        response = await axios.post(`${API_URL}/api/cours`, coursForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setCours([...cours, response.data.cours]);
@@ -163,13 +135,13 @@ const Classe_RA = () => {
           autoClose: 3000,
           style: { backgroundColor: '#27AE60', color: '#FFFFFF', fontSize: '0.875rem' },
         });
-        await sendNotification(`Cours créé`, token);
+        await notifier(`Cours créé`);
       }
       closeModal();
     } catch (err) {
       const errorMsg = err.response?.data?.errors
         ? Object.values(err.response.data.errors).flat().join(', ')
-        : 'Erreur lors de la soumission';
+        : err.response?.data?.message || 'Erreur lors de la soumission';
       setError(errorMsg);
       toast.error(errorMsg, {
         position: 'top-right',
@@ -191,7 +163,7 @@ const Classe_RA = () => {
       return;
     }
     try {
-      await axios.delete(`http://127.0.0.1:8000/api/cours/${id}`, {
+      await axios.delete(`${API_URL}/api/cours/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setCours(cours.filter((c) => c.id !== id));
@@ -200,7 +172,7 @@ const Classe_RA = () => {
         autoClose: 3000,
         style: { backgroundColor: '#27AE60', color: '#FFFFFF', fontSize: '0.875rem' },
       });
-      await sendNotification(`Cours ${nomMatiere} supprimé`, token);
+      await notifier(`Cours ${nomMatiere} supprimé`);
       closeModal();
     } catch (err) {
       const errorMsg = err.response?.data?.message || 'Erreur lors de la suppression';
@@ -304,7 +276,7 @@ const Classe_RA = () => {
       <div className="flex min-h-screen bg-gradient-to-b from-[#F7F9FC] to-[#E5E9F0] font-poppins">
         <Sidebar_RA isOpen={isSidebarOpen} toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
         <div className="flex-1 flex flex-col pt-16">
-          <Topbar notifications={notifications} setNotifications={setNotifications} />
+          <Topbar />
           <div className="flex-1 p-4 sm:p-6 md:p-8">
             <motion.h1
               initial={{ opacity: 0, y: -20 }}
@@ -398,7 +370,7 @@ const Classe_RA = () => {
                             </td>
                             <td className="p-2 sm:p-3 hidden md:table-cell">{cours.salle?.nom || 'N/A'}</td>
                             <td className="p-2 sm:p-3 hidden lg:table-cell">{cours.semestre?.libelle || 'N/A'}</td>
-                            <td className="p-2 sm:p-3 hidden xl:table-cell">{cours.anneeAcademique?.annee || 'N/A'}</td>
+                            <td className="p-2 sm:p-3 hidden xl:table-cell">{cours.annee_academique?.annee || 'N/A'}</td>
                             <td className="p-2 sm:p-3 flex gap-2 sm:gap-3">
                               <button
                                 onClick={() => openModal('cours', cours)}
@@ -442,7 +414,7 @@ const Classe_RA = () => {
                             <span className="font-semibold text-[#093A5D] text-xs">Semestre:</span> {cours.semestre?.libelle || 'N/A'}
                           </div>
                           <div>
-                            <span className="font-semibold text-[#093A5D] text-xs">Année:</span> {cours.anneeAcademique?.annee || 'N/A'}
+                            <span className="font-semibold text-[#093A5D] text-xs">Année:</span> {cours.annee_academique?.annee || 'N/A'}
                           </div>
                           <div className="flex gap-3 mt-2">
                             <button
@@ -499,7 +471,7 @@ const Classe_RA = () => {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.15 }}
-                  className="fixed inset-0 flex items-center justify-center z-50 backdrop-filter backdrop-blur-md bg-gray-900 bg-opacity-20"
+                  className="fixed inset-0 flex items-center justify-center z-50 backdrop-filter backdrop-blur-md bg-gray-900/20"
                 >
                   <motion.div
                     initial={{ scale: 0.95, opacity: 0 }}
@@ -568,24 +540,13 @@ const Classe_RA = () => {
                           </select>
                           <select
                             value={coursForm.semestre_id}
-                            onChange={(e) => setCoursForm({ ...coursForm, semestre_id: e.target.value })}
+                            onChange={(e) => choisirSemestre(e.target.value)}
                             className="w-full p-2 sm:p-3 border border-gray-300 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#F49100] focus:border-transparent transition-all"
                             required
                           >
                             <option value="">Sélectionner un semestre</option>
                             {semestres.map((semestre) => (
-                              <option key={semestre.id} value={semestre.id}>{semestre.libelle}</option>
-                            ))}
-                          </select>
-                          <select
-                            value={coursForm.annee_academique_id}
-                            onChange={(e) => setCoursForm({ ...coursForm, annee_academique_id: e.target.value })}
-                            className="w-full p-2 sm:p-3 border border-gray-300 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#F49100] focus:border-transparent transition-all"
-                            required
-                          >
-                            <option value="">Sélectionner une année</option>
-                            {annees.map((annee) => (
-                              <option key={annee.id} value={annee.id}>{annee.annee}</option>
+                              <option key={semestre.id} value={semestre.id}>{semestre.libelle} ({semestre.annee_academique?.annee})</option>
                             ))}
                           </select>
                           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">

@@ -3,6 +3,8 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaEnvelope, FaLock, FaKey } from "react-icons/fa";
 import { apiClient } from "../services/api"; // notre axios centralisé
+import { messageErreur } from "../services/erreurs";
+import { accueilDuRole, ouvrirSession } from "../services/session";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -30,21 +32,13 @@ export default function LoginPage() {
     try {
       // ✅ Utilisation du client axios avec API_URL
       const response = await apiClient.post("/api/auth/login", formData);
-      const { access_token, utilisateur, role, redirect_url } = response.data;
-
-      // Stocker le token et l'utilisateur
-      localStorage.setItem("token", access_token);
-      localStorage.setItem("user", JSON.stringify(utilisateur));
-      localStorage.setItem("role", role);
+      ouvrirSession(response.data);
 
       alert("Connexion réussie !");
-      navigate(redirect_url || "/dashboard"); // fallback si pas de redirect_url
+      navigate(accueilDuRole(response.data.role));
     } catch (error) {
       console.error("Erreur lors de la connexion :", error.response?.data);
-      alert(
-        error.response?.data?.message ||
-          "Une erreur est survenue pendant la connexion."
-      );
+      alert(messageErreur(error, "Une erreur est survenue pendant la connexion."));
     } finally {
       setLoading(false);
     }

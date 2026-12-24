@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
+import { telecharger } from '../services/fichiers';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'react-toastify';
@@ -28,7 +30,7 @@ const CoursEtudiant = () => {
     const fetchData = async () => {
       try {
         // Vérifier le rôle
-        const userResponse = await axios.get('http://127.0.0.1:8000/api/infos', {
+        const userResponse = await axios.get(`${API_URL}/api/infos`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (userResponse.data.role !== 'etudiant') {
@@ -36,7 +38,7 @@ const CoursEtudiant = () => {
         }
 
         // Récupérer les documents
-        const documentsResponse = await axios.get('http://127.0.0.1:8000/api/documents', {
+        const documentsResponse = await axios.get(`${API_URL}/api/documents`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         // Filtrer les documents valides
@@ -69,19 +71,7 @@ const CoursEtudiant = () => {
 
   const handleDownload = async (id, nom, extension) => {
     try {
-      console.log('Tentative de téléchargement:', { id, nom, extension });
-      const response = await axios.get(`http://127.0.0.1:8000/api/documents/download/${id}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-        responseType: 'blob',
-      });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `${nom}.${extension || 'file'}`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
+      await telecharger('document', id, nom, extension);
       toast.success('Document téléchargé avec succès', {
         position: 'top-right',
         autoClose: 3000,
@@ -169,7 +159,7 @@ const CoursEtudiant = () => {
                   </p>
                   {/* <p className="text-sm font-medium text-[#093A5D]">
                     <span className="font-semibold">Année:</span>{' '}
-                    {doc.anneeAcademique?.nom || 'Non spécifiée'}
+                    {doc.annee_academique?.nom || 'Non spécifiée'}
                   </p> */}
                   <button
                     onClick={() => handleDownload(doc.id, doc.nom, doc.extension)}

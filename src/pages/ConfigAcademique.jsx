@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { API_URL } from '../config';
 import { FaPlus, FaEdit, FaTrash, FaTimes, FaSearch, FaCalendar } from 'react-icons/fa';
 import Sidebar_RA from '../pages/Sidebar_RA';
 import Topbar from '../pages/Topbar';
@@ -13,9 +14,8 @@ const ConfigAcademique = () => {
   const [semestreForm, setSemestreForm] = useState({ libelle: '', annee_academique_id: '' });
   const [editAnneeId, setEditAnneeId] = useState(null);
   const [editSemestreId, setEditSemestreId] = useState(null);
-  const [loading, setLoading] = useState({ annees: true, semestres: true, user: true });
+  const [loading, setLoading] = useState({ annees: true, semestres: true });
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [user, setUser] = useState(null);
   const [modal, setModal] = useState({ isOpen: false, type: '', data: null });
   const [searchAnneeQuery, setSearchAnneeQuery] = useState('');
   const [searchSemestreQuery, setSearchSemestreQuery] = useState('');
@@ -37,24 +37,20 @@ const ConfigAcademique = () => {
         autoClose: 3000,
         style: { backgroundColor: '#E74C3C', color: '#FFFFFF' },
       });
-      setLoading({ annees: false, semestres: false, user: false });
+      setLoading({ annees: false, semestres: false });
       return;
     }
 
     const fetchData = async () => {
       try {
-        const [userResponse, anneesResponse, semestresResponse] = await Promise.all([
-          axios.get('http://127.0.0.1:8000/api/infos', {
+        const [anneesResponse, semestresResponse] = await Promise.all([
+          axios.get(`${API_URL}/api/showyearschool`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
-          axios.get('http://127.0.0.1:8000/api/showyearschool', {
-            headers: { Authorization: `Bearer ${token}` },
-          }),
-          axios.get('http://127.0.0.1:8000/api/showsemestre', {
+          axios.get(`${API_URL}/api/showsemestre`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
         ]);
-        setUser(userResponse.data);
         setAnnees(Array.isArray(anneesResponse.data.data) ? anneesResponse.data.data : anneesResponse.data || []);
         setSemestres(Array.isArray(semestresResponse.data.data) ? semestresResponse.data.data : semestresResponse.data || []);
       } catch (err) {
@@ -65,7 +61,7 @@ const ConfigAcademique = () => {
           style: { backgroundColor: '#E74C3C', color: '#FFFFFF' },
         });
       } finally {
-        setLoading({ annees: false, semestres: false, user: false });
+        setLoading({ annees: false, semestres: false });
       }
     };
 
@@ -117,7 +113,7 @@ const ConfigAcademique = () => {
     try {
       let response;
       if (editAnneeId) {
-        response = await axios.put(`http://127.0.0.1:8000/api/updateyearschool/${editAnneeId}`, anneeForm, {
+        response = await axios.put(`${API_URL}/api/updateyearschool/${editAnneeId}`, anneeForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setAnnees(annees.map((a) => (a.id === editAnneeId ? response.data.annee : a)));
@@ -127,7 +123,7 @@ const ConfigAcademique = () => {
           style: { backgroundColor: '#27AE60', color: '#FFFFFF' },
         });
       } else {
-        response = await axios.post('http://127.0.0.1:8000/api/createyearschool', anneeForm, {
+        response = await axios.post(`${API_URL}/api/createyearschool`, anneeForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setAnnees([...annees, response.data.annee]);
@@ -165,7 +161,7 @@ const ConfigAcademique = () => {
     try {
       let response;
       if (editSemestreId) {
-        response = await axios.put(`http://127.0.0.1:8000/api/updatesemestre/${editSemestreId}`, semestreForm, {
+        response = await axios.put(`${API_URL}/api/updatesemestre/${editSemestreId}`, semestreForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setSemestres(semestres.map((s) => (s.id === editSemestreId ? response.data.semestre : s)));
@@ -175,7 +171,7 @@ const ConfigAcademique = () => {
           style: { backgroundColor: '#27AE60', color: '#FFFFFF' },
         });
       } else {
-        response = await axios.post('http://127.0.0.1:8000/api/createsemestre', semestreForm, {
+        response = await axios.post(`${API_URL}/api/createsemestre`, semestreForm, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setSemestres([...semestres, response.data.semestre]);
@@ -210,7 +206,7 @@ const ConfigAcademique = () => {
       return;
     }
     try {
-      await axios.delete(`http://127.0.0.1:8000/api/deleteyearschool/${modal.data?.id}`, {
+      await axios.delete(`${API_URL}/api/deleteyearschool/${modal.data?.id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setAnnees(annees.filter((a) => a.id !== modal.data?.id));
@@ -242,7 +238,7 @@ const ConfigAcademique = () => {
       return;
     }
     try {
-      await axios.delete(`http://127.0.0.1:8000/api/deletesemestre/${modal.data?.id}`, {
+      await axios.delete(`${API_URL}/api/deletesemestre/${modal.data?.id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setSemestres(semestres.filter((s) => s.id !== modal.data?.id));
@@ -366,12 +362,12 @@ const ConfigAcademique = () => {
                 transition={{ duration: 0.3 }}
                 className="bg-white/95 backdrop-blur-md rounded-xl shadow-xl p-6 config-card"
               >
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-between gap-4 mb-6">
                   <div className="flex items-center gap-3">
                     <FaCalendar className="text-[#093A5D] w-6 h-6" />
                     <h2 className="text-xl font-semibold text-[#093A5D]">Années Académiques</h2>
                   </div>
-                  <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
                     <div className="relative">
                       <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#093A5D]/50" />
                       <input
@@ -486,12 +482,12 @@ const ConfigAcademique = () => {
                 transition={{ duration: 0.3 }}
                 className="bg-white/95 backdrop-blur-md rounded-xl shadow-xl p-6 config-card"
               >
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-between gap-4 mb-6">
                   <div className="flex items-center gap-3">
                     <FaCalendar className="text-[#093A5D] w-6 h-6" />
                     <h2 className="text-xl font-semibold text-[#093A5D]">Semestres</h2>
                   </div>
-                  <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
                     <div className="relative">
                       <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#093A5D]/50" />
                       <input
@@ -602,7 +598,7 @@ const ConfigAcademique = () => {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.2 }}
-                  className="fixed inset-0 flex items-center justify-center z-50 backdrop-filter backdrop-blur-md bg-gray-900 bg-opacity-20"
+                  className="fixed inset-0 flex items-center justify-center z-50 backdrop-filter backdrop-blur-md bg-gray-900/20"
                 >
                   <motion.div
                     initial={{ scale: 0.95, opacity: 0 }}

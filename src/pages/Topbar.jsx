@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
+import { ecouterNotifications } from '../services/notifications';
 import { FaBell, FaBars, FaUserCircle, FaSignOutAlt } from 'react-icons/fa';
 import { NavLink, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { deconnecter } from '../services/session';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -43,7 +46,7 @@ const Topbar = () => {
 
     const fetchUser = async () => {
       try {
-        const response = await axios.get('http://127.0.0.1:8000/api/infos', {
+        const response = await axios.get(`${API_URL}/api/infos`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setUser(response.data);
@@ -60,17 +63,13 @@ const Topbar = () => {
 
     const fetchNotifications = async () => {
       try {
-        const response = await axios.get('http://127.0.0.1:8000/api/notifications', {
+        const response = await axios.get(`${API_URL}/api/notifications`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setNotifications(Array.isArray(response.data) ? response.data : []);
       } catch (err) {
         console.error('Erreur lors de la récupération des notifications', err);
-        setNotifications([
-          { id: 1, message: 'Nouvelle année académique 2024-2025 créée', date: '2025-07-18', is_read: false },
-          { id: 2, message: 'Présence enregistrée pour Salle 101', date: '2025-07-17', is_read: false },
-          { id: 3, message: 'Nouveau cours ajouté à la filière Informatique', date: '2025-07-16', is_read: false },
-        ]);
+        setNotifications([]);
         toast.error('Erreur lors du chargement des notifications', {
           position: 'top-right',
           autoClose: 3000,
@@ -83,13 +82,15 @@ const Topbar = () => {
 
     fetchUser();
     fetchNotifications();
+
+    return ecouterNotifications((notification) => setNotifications((prev) => [notification, ...prev]));
   }, []);
 
   const markAsRead = async (id) => {
     const token = localStorage.getItem('token');
     if (!token) return;
     try {
-      await axios.post(`http://127.0.0.1:8000/api/notifications/${id}/read`, {}, {
+      await axios.post(`${API_URL}/api/notifications/${id}/read`, {}, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
@@ -109,7 +110,7 @@ const Topbar = () => {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
+    deconnecter();
     setUser(null);
     setNotifications([]);
     toast.success('Déconnexion réussie !', {
@@ -235,7 +236,7 @@ const Topbar = () => {
           >
             <FaBars className="w-6 h-6" />
           </button>
-          <div className="text-xl font-semibold text-[#093A5D] ml-9">
+          <div className="text-base sm:text-xl font-semibold text-[#093A5D] md:ml-9">
             {error ? 'Erreur' : user ? user.role : 'Chargement...'}
           </div>
         </div>

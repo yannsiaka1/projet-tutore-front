@@ -1,4 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config';
+import { telecharger } from '../services/fichiers';
+import { messageErreur } from '../services/erreurs';
 import { FaUpload, FaFileAlt, FaSpinner, FaCheckCircle, FaExclamationTriangle } from 'react-icons/fa';
 import axios from 'axios';
 import { toast } from 'react-toastify';
@@ -21,8 +24,6 @@ const TeleverserCours = () => {
   const [salles, setSalles] = useState([]);
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -44,12 +45,11 @@ const TeleverserCours = () => {
 
     // Fetch années académiques
     axios
-      .get(`http://127.0.0.1:8000/api/showyearschool?page=${page}`, {
+      .get(`${API_URL}/api/showyearschool`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((response) => {
         setAnneesAcademiques(response.data.data || response.data);
-        setTotalPages(response.data.last_page || 1);
       })
       .catch((error) => {
         console.error('Erreur lors du chargement des années académiques', error);
@@ -69,7 +69,7 @@ const TeleverserCours = () => {
 
     // Fetch matières
     axios
-      .get('http://127.0.0.1:8000/api/showmatiere', {
+      .get(`${API_URL}/api/showmatiere`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((response) => setMatieres(response.data))
@@ -91,7 +91,7 @@ const TeleverserCours = () => {
 
     // Fetch salles
     axios
-      .get('http://127.0.0.1:8000/api/showclasse', {
+      .get(`${API_URL}/api/showclasse`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((response) => setSalles(response.data))
@@ -113,7 +113,7 @@ const TeleverserCours = () => {
 
     // Fetch documents
     axios
-      .get('http://127.0.0.1:8000/api/documents', {
+      .get(`${API_URL}/api/documents`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((response) => setDocuments(response.data))
@@ -132,7 +132,7 @@ const TeleverserCours = () => {
           }
         );
       });
-  }, [page]);
+  }, []);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -146,6 +146,15 @@ const TeleverserCours = () => {
   const handleSalleChange = (e) => {
     const selected = Array.from(e.target.selectedOptions, (option) => option.value);
     setFormData({ ...formData, salle_ids: selected });
+  };
+
+  const handleDownload = async (doc) => {
+    try {
+      await telecharger('document', doc.id, doc.nom, doc.extension);
+    } catch (error) {
+      console.error('Erreur lors du téléchargement', error);
+      toast.error(messageErreur(error, 'Erreur lors du téléchargement'), { toastId: 'download-error', className: 'toast-error' });
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -194,11 +203,11 @@ const TeleverserCours = () => {
     data.append('file', formData.file);
     data.append('annee_academique_id', formData.annee_academique_id);
     if (formData.matiere_id) data.append('matiere_id', formData.matiere_id);
-    if (formData.salle_ids.length) data.append('salle_ids', JSON.stringify(formData.salle_ids));
+    formData.salle_ids.forEach((id, index) => data.append(`salle_ids[${index}]`, id));
     if (formData.raison) data.append('raison', formData.raison);
 
     try {
-      const response = await axios.post('http://127.0.0.1:8000/api/documents', data, {
+      const response = await axios.post(`${API_URL}/api/documents`, data, {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'multipart/form-data',
@@ -230,26 +239,7 @@ const TeleverserCours = () => {
       document.getElementById('file-input').value = null;
     } catch (error) {
       toast.dismiss(uploadToastId);
-      let errorMessage = 'Erreur lors du téléversement';
-      if (error.response) {
-        switch (error.response.status) {
-          case 401:
-            errorMessage = 'Utilisateur non authentifié';
-            break;
-          case 403:
-            errorMessage = 'Action non autorisée';
-            break;
-          case 422:
-            const errors = error.response.data.errors;
-            errorMessage = Object.values(errors).flat().join(', ');
-            break;
-          case 500:
-            errorMessage = error.response.data.error || 'Erreur serveur';
-            break;
-          default:
-            errorMessage = 'Erreur inconnue';
-        }
-      }
+      const errorMessage = messageErreur(error, 'Erreur lors du téléversement');
       toast.error(
         <div className="flex items-center gap-2">
           <FaExclamationTriangle className="w-5 h-5" />
@@ -392,9 +382,9 @@ const TeleverserCours = () => {
         isOpen={isSidebarOpen}
         toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
       />
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col pt-16">
         <TopbarEnseignant toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
-        <main className="flex-1 p-4 sm:p-6 md:p-8 md:pl-56 bg-[#F7F9FC] shadow-inner">
+        <main className="flex-1 p-4 sm:p-6 md:p-8 bg-[#F7F9FC] shadow-inner">
           <h1 className="text-xl sm:text-2xl font-bold text-[#093A5D] mb-6 flex items-center gap-3">
             <FaUpload className="w-6 h-6" />
             Téléverser un cours
@@ -553,39 +543,17 @@ const TeleverserCours = () => {
                         Matière: {doc.matiere ? `${doc.matiere.nom} (${doc.matiere.code})` : 'N/A'}
                       </p>
                       <div className="mt-2 flex gap-2">
-                        <a
-                          href={`http://127.0.0.1:8000/storage/${doc.url}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                        <button
+                          type="button"
+                          onClick={() => handleDownload(doc)}
                           className="btn-secondary"
-                          aria-label={`Voir le document ${doc.nom}`}
+                          aria-label={`Télécharger le document ${doc.nom}`}
                         >
-                          Voir
-                        </a>
+                          Télécharger
+                        </button>
                       </div>
                     </div>
                   ))}
-                </div>
-                <div className="mt-4 flex justify-center gap-2">
-                  <button
-                    onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
-                    disabled={page === 1}
-                    className="pagination-btn"
-                    aria-label="Page précédente"
-                  >
-                    Précédent
-                  </button>
-                  <span className="text-sm text-[#093A5D]" aria-label={`Page actuelle ${page} sur ${totalPages}`}>
-                    Page {page} / {totalPages}
-                  </span>
-                  <button
-                    onClick={() => setPage((prev) => Math.min(prev + 1, totalPages))}
-                    disabled={page === totalPages}
-                    className="pagination-btn"
-                    aria-label="Page suivante"
-                  >
-                    Suivant
-                  </button>
                 </div>
               </>
             ) : (
